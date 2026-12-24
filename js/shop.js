@@ -11,8 +11,7 @@ const COLORS = { background: '#2b2233', progress: '#a8323a', complete: '#3f6b3a'
 export class Shop {
   constructor(game) {
     this.game = game;
-    this.payCooldown = 0;
-    this.pads = SHOP_PADS.map((config) => ({ ...config, level: 0, paid: 0, standTime: 0, ...this.createTile(config) }));
+    this.pads = SHOP_PADS.map((config) => ({ ...config, level: 0, paid: 0, standTime: 0, payCredit: 0, ...this.createTile(config) }));
     onLanguageChange(() => this.drawAll());
     // The canvas text needs the web font, which may arrive after the first draw.
     document.fonts.load(`900 40px ${FONT}`).then(() => this.drawAll());
@@ -47,23 +46,34 @@ export class Shop {
   }
 
   update(deltaSeconds) {
-    this.payCooldown -= deltaSeconds;
     const { hero } = this.game;
     const halfSize = SHOP.PAD_SIZE / 2;
     for (const pad of this.pads) {
-      const isStanding = Math.abs(hero.x - pad.x) < halfSize && Math.abs(hero.z - pad.z) < halfSize;
+      const isStanding = !hero.isDown && Math.abs(hero.x - pad.x) < halfSize && Math.abs(hero.z - pad.z) < halfSize;
       pad.standTime = isStanding ? pad.standTime + deltaSeconds : 0;
       pad.mesh.scale.setScalar(isStanding ? 1.06 : 1);
-      const isReady = pad.standTime > SHOP.STAND_SECONDS && this.payCooldown <= 0;
-      if (isReady && this.canBuy(pad)) this.payCoin(pad);
+      this.pay(pad, deltaSeconds);
     }
   }
 
-  payCoin(pad) {
+  /** Paying speeds up while the hero stays on the pad, and starts over after each purchase. */
+  pay(pad, deltaSeconds) {
+    const payTime = pad.standTime - SHOP.STAND_SECONDS;
+    if (payTime <= 0 || !this.canBuy(pad)) {
+      pad.payCredit = 0;
+      return;
+    }
+    pad.payCredit += (SHOP.PAY_START_RATE + SHOP.PAY_ACCELERATION * payTime) * deltaSeconds;
+    const coinCount = Math.min(Math.floor(pad.payCredit), this.game.hero.coins, this.getPrice(pad) - pad.paid);
+    if (coinCount > 0) this.payCoins(pad, coinCount);
+  }
+
+  payCoins(pad, count) {
     const { coins, hero } = this.game;
-    this.payCooldown = SHOP.SECONDS_PER_COIN;
-    hero.coins -= 1;
-    pad.paid += 1;
+    pad.payCredit -= count;
+    hero.coins -= count;
+    pad.paid += count;
+    // One flying coin per frame is enough, whatever the amount.
     coins.payTo(pad.x, pad.z);
     playSound('pay');
     if (pad.paid >= this.getPrice(pad)) this.completePurchase(pad);
@@ -76,6 +86,7 @@ export class Shop {
     pad.level += 1;
     // Gives time to step off before paying for the next level.
     pad.standTime = -SHOP.STAND_SECONDS;
+    pad.payCredit = 0;
     if (pad.id === 'repair') {
       gate.maxHealth += GATE.REPAIR_MAX_BONUS;
       this.game.healGate(GATE.REPAIR_AMOUNT);
@@ -84,6 +95,7 @@ export class Shop {
     }
     particles.burst(pad.x, 0.5, pad.z, 'gold', 14);
     playSound('upgrade');
+    this.game.onPurchase();
   }
 
   drawAll() {
@@ -137,7 +149,7 @@ export class Shop {
   }
 
   reset() {
-    this.pads.forEach((pad) => Object.assign(pad, { level: 0, paid: 0, standTime: 0 }));
+    this.pads.forEach((pad) => Object.assign(pad, { level: 0, paid: 0, standTime: 0, payCredit: 0 }));
     this.drawAll();
   }
 }

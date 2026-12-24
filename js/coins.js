@@ -86,6 +86,7 @@ export class CoinManager {
     this.game.stage.scene.remove(coin.mesh);
     hero.coins += coin.value;
     playSound('coin');
+    this.game.guide.onCoinCollected();
     return false;
   }
 

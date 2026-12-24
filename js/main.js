@@ -2,10 +2,12 @@ import { GATE, MAX_FRAME_SECONDS, PERKS, WAVE } from './config.js';
 import { playSound, unlockAudio } from './audio.js';
 import { CoinManager } from './coins.js';
 import { EnemyManager } from './enemies.js';
+import { Guide } from './guide.js';
 import { Hero } from './hero.js';
-import { translate } from './i18n.js';
+import { onLanguageChange, translate } from './i18n.js';
 import { InputController } from './input.js';
 import { loadModels } from './models.js';
+import { WorldOverlay } from './overlay.js';
 import { ParticleSystem } from './particles.js';
 import { PerkCollection } from './perks.js';
 import { ProjectileManager } from './projectiles.js';
@@ -21,9 +23,12 @@ class Game {
   constructor(stage, ui) {
     this.stage = stage;
     this.ui = ui;
-    this.state = 'menu'; // 'menu' | 'playing' | 'choosing'
+    this.state = 'menu'; // 'menu' | 'playing' | 'choosing' | 'paused'
     this.gate = { health: GATE.HEALTH, maxHealth: GATE.HEALTH };
+    this.perkDelay = 0;
     this.score = new ScoreBoard();
+    this.guide = new Guide(ui);
+    this.overlay = new WorldOverlay(this);
     this.perks = new PerkCollection();
     this.particles = new ParticleSystem(stage.scene);
     this.waves = new WaveManager(this);
@@ -39,6 +44,12 @@ class Game {
       document.getElementById('joystick-knob'),
     );
     ui.onPlay(() => this.start());
+    ui.onTogglePause(() => this.togglePause());
+    onLanguageChange(() => { if (this.state !== 'menu') this.guide.refresh(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.state === 'playing') this.togglePause();
+    });
+    ui.hideNotice();
     ui.showStart(this.score.best);
   }
 
@@ -48,49 +59,96 @@ class Game {
     this.projectiles.clear();
     this.coins.clear();
     this.particles.clear();
+    this.overlay.clear();
     this.score.reset();
     this.perks.reset();
     this.waves.reset();
     this.towers.reset();
     this.shop.reset();
     this.hero.reset();
+    this.guide.reset();
+    this.perkDelay = 0;
     this.gate.maxHealth = GATE.HEALTH;
     this.gate.health = GATE.HEALTH;
     this.stage.gate.visible = true;
     this.stage.refreshShadows();
     this.state = 'playing';
     this.input.setEnabled(true);
+    this.overlay.setVisible(true);
+    this.refreshPanel();
+    this.ui.updateBosses([]);
     this.ui.showGame();
+  }
+
+  togglePause() {
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    const isPaused = this.state === 'playing';
+    this.state = isPaused ? 'paused' : 'playing';
+    this.input.setEnabled(!isPaused);
+    this.ui.setPaused(isPaused);
+  }
+
+  refreshPanel() {
+    const { damage, shotsPerSecond, arrowsPerShot } = this.hero;
+    this.ui.updatePanel({ damage, shotsPerSecond, arrowsPerShot, perkLevels: this.perks.levels });
   }
 
   update(deltaSeconds) {
     if (this.state !== 'playing') return;
     this.waves.update(deltaSeconds);
     this.hero.update(deltaSeconds, this.input.direction);
+    // The last fall ends the run in the middle of a frame.
+    if (this.state !== 'playing') return;
     this.towers.update(deltaSeconds);
     this.projectiles.update(deltaSeconds);
     this.enemies.update(deltaSeconds);
     this.coins.update(deltaSeconds);
     this.shop.update(deltaSeconds);
     this.particles.update(deltaSeconds);
+    this.overlay.update(deltaSeconds);
+    this.guide.update(deltaSeconds, Math.hypot(this.input.direction.x, this.input.direction.z) > 0);
+    this.updateHud();
+    if (this.gate.health <= 0) this.end('gate');
+    else this.updatePerkDelay(deltaSeconds);
+  }
+
+  updateHud() {
     this.ui.updateHud({
       coins: this.hero.coins,
-      gateHealth: this.gate.health,
-      gateMaxHealth: this.gate.maxHealth,
+      lives: this.hero.lives,
+      respawnSeconds: this.hero.lives > 0 ? this.hero.downTime : 0,
       wave: this.waves.number,
+      nextPerkWave: this.waves.nextPerkWave,
+      clearedCount: this.waves.clearedCount,
       score: this.score.current,
     });
-    if (this.gate.health <= 0) this.end();
+    this.ui.updateBosses(this.enemies.bosses);
+  }
+
+  updatePerkDelay(deltaSeconds) {
+    if (this.perkDelay <= 0) return;
+    this.perkDelay -= deltaSeconds;
+    if (this.perkDelay <= 0) this.offerPerks();
   }
 
   damageGate(amount, x) {
     this.gate.health -= amount;
     this.particles.burst(x, 0.8, -0.2, 'wood', 3);
+    this.overlay.shakeGate();
     playSound('gateHit');
   }
 
   healGate(amount) {
     this.gate.health = Math.min(this.gate.maxHealth, this.gate.health + amount);
+  }
+
+  onEnemySpawned({ type }) {
+    this.guide.onEnemySpawned(type);
+  }
+
+  onPurchase() {
+    this.guide.onPurchase();
+    this.refreshPanel();
   }
 
   onEnemyKilled(enemy) {
@@ -112,32 +170,39 @@ class Game {
     const bonus = WAVE.SCORE_BONUS * wave;
     this.score.addBonus(bonus);
     this.coins.collectAll();
+    this.hero.heal();
     this.healGate(this.gate.maxHealth * PERKS.autoRepair.share * this.perks.getLevel('autoRepair'));
     this.ui.showBanner(translate('waveCleared', { score: bonus }));
-    if (wave % WAVE.PERK_EVERY === 0) this.offerPerks();
+    if (wave % WAVE.PERK_EVERY === 0) this.perkDelay = WAVE.PERK_DELAY;
   }
 
   offerPerks() {
-    const choices = this.perks.drawChoices();
+    const choices = this.perks.drawChoices({ hasTowers: this.towers.hasTowers });
     if (choices.length === 0) return;
     this.state = 'choosing';
     this.input.setEnabled(false);
-    this.ui.choosePerk(choices, (id) => {
+    this.ui.choosePerk(this.waves.number, choices, (id) => {
       this.perks.add(id);
+      this.refreshPanel();
       playSound('upgrade');
       this.state = 'playing';
       this.input.setEnabled(true);
     });
   }
 
-  end() {
+  /** @param {'gate' | 'hero'} cause */
+  end(cause) {
     this.state = 'menu';
     this.input.setEnabled(false);
-    this.stage.gate.visible = false;
+    this.stage.gate.visible = cause !== 'gate';
+    this.overlay.setVisible(false);
+    this.ui.hideNotice();
+    this.updateHud();
     this.stage.refreshShadows();
     const isNewBest = this.score.finishRun();
     playSound('gameOver');
     this.ui.showGameOver({
+      cause,
       wave: this.waves.number,
       kills: this.score.kills,
       score: this.score.current,

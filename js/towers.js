@@ -39,6 +39,10 @@ export class TowerManager {
     return { group, bow };
   }
 
+  get hasTowers() {
+    return this.towers.some(({ level }) => level > 0);
+  }
+
   setLevel(id, level) {
     const tower = this.towers.find((candidate) => candidate.id === id);
     tower.level = level;

@@ -32,12 +32,14 @@ export class EnemyManager {
     const stats = ENEMY_TYPES[type];
     const { number: wave } = this.game.waves;
     const [startX, startZ] = ENEMY_PATH[0];
+    const health = stats.health * ENEMY.HEALTH_GROWTH ** (wave - 1);
     const laneOffset = (Math.random() - 0.5) * 1.1;
     const enemy = {
       type,
       stats,
       character: this.pools[type].pop() ?? this.createCharacter(type),
-      health: stats.health * ENEMY.HEALTH_GROWTH ** (wave - 1),
+      health,
+      maxHealth: health,
       armor: stats.armor && stats.armor * (1 + ENEMY.ARMOR_GROWTH * (wave - stats.firstWave)),
       x: position?.x ?? startX + laneOffset,
       z: position?.z ?? startZ + (Math.random() - 0.5),
@@ -58,6 +60,7 @@ export class EnemyManager {
     character.root.visible = true;
     character.play('Skeletons_Spawn_Ground', { seconds: ENEMY.SPAWN_SECONDS, loop: false });
     this.alive.push(enemy);
+    this.game.onEnemySpawned(enemy);
     return enemy;
   }
 
@@ -68,6 +71,10 @@ export class EnemyManager {
     character.root.add(shadow);
     this.game.stage.scene.add(character.root);
     return character;
+  }
+
+  get bosses() {
+    return this.alive.filter((enemy) => enemy.type === 'boss');
   }
 
   /** Nearest enemy that arrows already in flight will not kill. */
@@ -89,8 +96,9 @@ export class EnemyManager {
     return Math.max(damage - enemy.armor, damage * (1 - ENEMY.MAX_ARMOR_SHARE));
   }
 
-  hit(enemy, damage, slow = 0) {
+  hit(enemy, damage, { slow = 0, isCritical = false } = {}) {
     if (enemy.health <= 0) return;
+    this.game.overlay.showDamage(enemy, damage, isCritical);
     enemy.health -= damage;
     enemy.flashTime = HIT_FLASH_SECONDS;
     if (slow > 0) {

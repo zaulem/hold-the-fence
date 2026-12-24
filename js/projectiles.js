@@ -13,13 +13,14 @@ export class ProjectileManager {
   }
 
   /**
-   * @param {{ x: number, y: number, z: number, target: Object, damage: number, pierce?: number, slow?: number }} shot
+   * @param {{ x: number, y: number, z: number, target: Object, damage: number,
+   *   bounces?: number, slow?: number, isCritical?: boolean }} shot
    */
-  fire({ x, y, z, target, damage, pierce = 0, slow = 0 }) {
+  fire({ x, y, z, target, damage, bounces = 0, slow = 0, isCritical = false }) {
     const mesh = this.pool.pop() ?? this.createMesh();
     mesh.position.set(x, y, z);
     mesh.visible = true;
-    const arrow = { mesh, damage, slow, piercesLeft: pierce, hitEnemies: new Set() };
+    const arrow = { mesh, damage, slow, isCritical, bouncesLeft: bounces, hitEnemies: new Set() };
     this.aimAt(arrow, target);
     this.arrows.push(arrow);
   }
@@ -59,16 +60,16 @@ export class ProjectileManager {
 
       target.incomingDamage -= arrow.bookedDamage;
       arrow.hitEnemies.add(target);
-      this.game.enemies.hit(target, arrow.bookedDamage, arrow.slow);
-      if (arrow.piercesLeft <= 0) return this.remove(arrow);
-      arrow.piercesLeft -= 1;
+      this.game.enemies.hit(target, arrow.bookedDamage, arrow);
+      if (arrow.bouncesLeft <= 0) return this.remove(arrow);
+      arrow.bouncesLeft -= 1;
       return this.retargetOrRemove(arrow);
     });
   }
 
   retargetOrRemove(arrow) {
     const { x, z } = arrow.mesh.position;
-    const next = this.game.enemies.findNearest(x, z, PROJECTILE.PIERCE_RADIUS, arrow.hitEnemies);
+    const next = this.game.enemies.findNearest(x, z, PROJECTILE.BOUNCE_RADIUS, arrow.hitEnemies);
     if (!next) return this.remove(arrow);
     this.aimAt(arrow, next);
     return true;

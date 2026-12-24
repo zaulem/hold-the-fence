@@ -21,21 +21,57 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
+  <div id="world-overlay" hidden>
+    <div id="gate-bar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 23V9l3-4 3 4v2h1.5V6l3-4 3 4v5H18V9l1.5-2L22 9v14h-4v-4h-1.5v4h-6v-4H9v4zM9 14v2h1.5v-2zm7.5 0v2H18v-2z"/></svg>
+      <div><b id="gate-fill"></b><span id="gate-text"></span></div>
+    </div>
+    <div id="hero-bar"><b id="hero-fill"></b></div>
+    <div id="damage-layer" aria-hidden="true"></div>
+  </div>
+  <div id="damage-flash"></div>
+
   <header id="hud" hidden>
-    <div class="hud-box"><i class="coin-icon"></i><span id="hud-coins">0</span></div>
-    <div class="hud-box gate-bar"><b id="hud-gate-fill"></b><span id="hud-gate"></span></div>
-    <div class="hud-box" id="hud-wave"></div>
-    <div id="hud-score"></div>
+    <div class="hud-left">
+      <div id="hearts" role="img">
+        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
+      </div>
+      <div class="hud-chip"><i class="coin-icon"></i><span id="hud-coins">0</span></div>
+    </div>
+    <div class="hud-center">
+      <div id="hud-wave"></div>
+      <div id="hud-score"></div>
+      <div id="perk-pips"></div>
+      <div id="next-perk"></div>
+    </div>
+    <button id="pause-button" type="button" aria-expanded="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg>
+    </button>
   </header>
 
-  <div id="banner" role="status"></div>
+  <div id="messages">
+    <div id="boss-list"></div>
+    <div id="notice" role="status" hidden><strong id="notice-title"></strong><span id="notice-text"></span></div>
+    <div id="banner" role="status"></div>
+  </div>
+  <div id="respawn" role="status"></div>
   <div id="joystick" hidden><span id="joystick-knob"></span></div>
+
+  <aside id="panel" hidden>
+    <h2 id="panel-hero-title"></h2>
+    <dl id="panel-stats"></dl>
+    <h2 id="panel-perk-title"></h2>
+    <ul id="panel-perks"></ul>
+    <button id="resume-button" class="primary" type="button"></button>
+  </aside>
 
   <section id="menu" class="overlay">
     <h1 id="menu-title">Hold the Fence</h1>
     <p id="menu-text"></p>
     <p id="menu-score" class="score-line"></p>
-    <button id="play-button" class="primary" disabled></button>
+    <button id="play-button" class="primary" type="button" disabled></button>
     <div class="language-switch" role="group" aria-label="Language / Idioma">
       <button type="button" data-language="en" lang="en">English</button>
       <button type="button" data-language="es" lang="es">Español</button>
@@ -43,7 +79,8 @@
   </section>
 
   <section id="perk-dialog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="perk-title" hidden>
-    <h2 id="perk-title"></h2>
+    <h2 id="perk-title" tabindex="-1"></h2>
+    <p id="perk-subtitle"></p>
     <div id="perk-options"></div>
   </section>
 

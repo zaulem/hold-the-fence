@@ -10,6 +10,7 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 
 - Oleadas infinitas con un jefe cada 10
 - 5 tipos de enemigos, incluidos un guerrero blindado y un mago que invoca esbirros al caer
+- 3 vidas y una barra de salud que se llena al terminar cada oleada
 - 2 torres construibles y 4 mejoras en la tienda
 - Eliges 1 de 3 mejoras al azar cada 5 oleadas
 - Récord guardado en el dispositivo
@@ -31,9 +32,10 @@ Requiere internet: Three.js y las fuentes se cargan desde un CDN. No hay nada qu
 |---|---|---|
 | Moverse | WASD o flechas | Arrastrar en cualquier parte |
 | Disparar | Automático | Automático |
-| Comprar | Pararse en una casilla | Pararse en una casilla |
+| Comprar | Pararse en una casilla (paga más rápido mientras más tiempo te quedes) | Igual |
+| Pausa | P o Esc | Botón de pausa |
 
-Las monedas que queden en el suelo se recogen al terminar la oleada. Si tocas a un esqueleto, sueltas monedas. La partida termina cuando cae la puerta.
+Las monedas que queden en el suelo se recogen al terminar la oleada. Si te toca un esqueleto, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 3 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
 
 ## Estructura del proyecto
 
@@ -55,7 +57,9 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si tocas a 
 | `js/particles.js` | Efectos de partículas |
 | `js/input.js` | Teclado y joystick táctil |
 | `js/audio.js` | Sonidos sintetizados |
-| `js/ui.js` | HUD, menús y diálogos |
+| `js/ui.js` | HUD, panel lateral, menús y diálogos |
+| `js/overlay.js` | Barras y números de daño sobre la escena 3D |
+| `js/guide.js` | Pistas de la primera partida y avisos de enemigos nuevos |
 | `js/i18n.js` | Textos en inglés y español |
 | `js/storage.js` | Acceso seguro a localStorage |
 

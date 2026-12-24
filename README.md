@@ -10,6 +10,7 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 
 - Endless waves with a boss every 10 waves
 - 5 enemy types, including an armored warrior and a mage that summons minions when defeated
+- 3 lives and a health bar that refills after every wave
 - 2 buildable towers and 4 shop upgrades
 - Pick 1 of 3 random perks every 5 waves
 - Best score saved on the device
@@ -31,9 +32,10 @@ An internet connection is needed: Three.js and the fonts load from a CDN. There 
 |---|---|---|
 | Move | WASD or arrow keys | Drag anywhere |
 | Shoot | Automatic | Automatic |
-| Buy | Stand on a tile | Stand on a tile |
+| Buy | Stand on a tile (it pays faster the longer you stay) | Same |
+| Pause | P or Esc | Pause button |
 
-Coins left on the ground are collected when the wave ends. Touching a skeleton makes you drop coins. The run ends when the gate falls.
+Coins left on the ground are collected when the wave ends. Touching a skeleton costs health; at zero you lose a life and come back after 3 seconds. The run ends when the gate falls or you lose your 3 lives.
 
 ## Project structure
 
@@ -55,7 +57,9 @@ Coins left on the ground are collected when the wave ends. Touching a skeleton m
 | `js/particles.js` | Burst effects |
 | `js/input.js` | Keyboard and touch joystick |
 | `js/audio.js` | Synthesized sounds |
-| `js/ui.js` | HUD, menus and dialogs |
+| `js/ui.js` | HUD, side panel, menus and dialogs |
+| `js/overlay.js` | Bars and damage numbers over the 3D scene |
+| `js/guide.js` | First-run tips and new enemy notices |
 | `js/i18n.js` | English and Spanish texts |
 | `js/storage.js` | Safe access to localStorage |
 

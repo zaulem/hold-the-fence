@@ -18,9 +18,12 @@ export class PerkCollection {
     this.levels[id] = this.getLevel(id) + 1;
   }
 
-  /** Random upgrades that are not at their maximum level yet. */
-  drawChoices() {
-    const available = Object.keys(PERKS).filter((id) => this.getLevel(id) < PERKS[id].maxLevel);
+  /** Random upgrades that are useful now: not at their maximum level, and no tower perk without towers. */
+  drawChoices({ hasTowers }) {
+    const available = Object.keys(PERKS).filter((id) => {
+      const isUseful = id !== 'towerSpeed' || hasTowers;
+      return isUseful && this.getLevel(id) < PERKS[id].maxLevel;
+    });
     const choices = [];
     while (available.length > 0 && choices.length < PERK_CHOICES) {
       const index = Math.floor(Math.random() * available.length);

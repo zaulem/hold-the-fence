@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HERO, PERKS, SHOP, WORLD } from './config.js';
 import { playSound } from './audio.js';
-import { Character, filterClip } from './models.js';
+import { Character, filterClip, getClip } from './models.js';
 
 const HERO_SCALE = 0.86;
 const TURN_SPEED = 14;
@@ -31,21 +31,42 @@ export class Hero {
     this.runArms = mixer.clipAction(filterClip('Running_HoldingRifle', isUpperBody)).play();
     this.shootArms = mixer.clipAction(filterClip('Ranged_2H_Shoot', isUpperBody));
     this.shootArms.setLoop(THREE.LoopOnce);
+    this.fallBody = mixer.clipAction(getClip('Death_A'));
+    this.fallBody.setLoop(THREE.LoopOnce);
+    this.fallBody.clampWhenFinished = true;
     this.runWeight = 0;
     this.aimWeight = 0;
   }
 
   reset() {
+    this.coins = HERO.START_COINS;
+    this.lives = HERO.LIVES;
+    this.placeInBase();
+  }
+
+  /** Used at the start of a run and after losing a life. */
+  placeInBase() {
     this.x = HERO.START_X;
     this.z = HERO.START_Z;
-    this.coins = HERO.START_COINS;
+    this.health = HERO.MAX_HEALTH;
+    this.downTime = 0;
+    this.fallBody.stop();
     this.heading = Math.PI;
     this.shotCooldown = 0;
     this.invulnerableTime = 0;
+    this.stunTime = 0;
     this.shootArms.stop();
     this.root.visible = true;
     this.root.rotation.y = this.heading;
     this.root.position.set(this.x, 0.05, this.z);
+  }
+
+  get isDown() {
+    return this.downTime > 0;
+  }
+
+  get arrowsPerShot() {
+    return 1 + this.game.perks.getLevel('extraArrow');
   }
 
   get shotsPerSecond() {
@@ -65,9 +86,14 @@ export class Hero {
   }
 
   update(deltaSeconds, direction) {
+    if (this.isDown) {
+      this.updateFall(deltaSeconds);
+      return;
+    }
     this.invulnerableTime -= deltaSeconds;
     this.shotCooldown -= deltaSeconds;
-    const isStunned = this.invulnerableTime > HERO.INVULNERABLE_SECONDS - HERO.STUN_SECONDS;
+    this.stunTime -= deltaSeconds;
+    const isStunned = this.stunTime > 0;
     const isMoving = !isStunned && Math.hypot(direction.x, direction.z) > MOVE_THRESHOLD;
     if (isMoving) this.move(direction, deltaSeconds);
 
@@ -105,7 +131,7 @@ export class Hero {
   shoot(target) {
     const { enemies, perks, projectiles } = this.game;
     const interval = 1 / this.shotsPerSecond;
-    const arrowCount = 1 + perks.getLevel('doubleArrow');
+    const arrowCount = this.arrowsPerShot;
     this.shotCooldown = interval;
     for (let i = 0; i < arrowCount; i += 1) {
       // Extra arrows prefer enemies that are not already going to die.
@@ -117,7 +143,8 @@ export class Hero {
         z: this.z,
         target: arrowTarget,
         damage: this.damage * (isCritical ? PERKS.critical.multiplier : 1),
-        pierce: perks.getLevel('piercing'),
+        isCritical,
+        bounces: perks.getLevel('bounce'),
         slow: PERKS.ice.slowPerLevel * perks.getLevel('ice'),
       });
     }
@@ -126,20 +153,56 @@ export class Hero {
     playSound('shoot');
   }
 
-  /** Touching an enemy knocks the hero back and drops some coins. */
+  heal() {
+    if (!this.isDown) this.health = HERO.MAX_HEALTH;
+  }
+
+  /** Touching an enemy costs health and knocks the hero back. */
   takeHit(enemy) {
-    if (this.invulnerableTime > 0) return;
+    if (this.isDown || this.invulnerableTime > 0) return;
+    this.health -= enemy.stats.heroDamage;
+    this.game.ui.flashDamage();
+    if (this.health <= 0) {
+      this.fall();
+      return;
+    }
     this.invulnerableTime = HERO.INVULNERABLE_SECONDS;
-    const lostCoins = Math.min(HERO.COINS_LOST_ON_HIT, this.coins);
-    this.coins -= lostCoins;
-    this.game.coins.drop(enemy.x, enemy.z - 1, lostCoins);
+    this.stunTime = HERO.STUN_SECONDS;
+    this.knockBackFrom(enemy);
+    playSound('heroHit');
+  }
+
+  knockBackFrom(enemy) {
     const distance = Math.hypot(this.x - enemy.x, this.z - enemy.z) || 1;
     const pushedX = this.x + (this.x - enemy.x) / distance;
     const pushedZ = this.z + (this.z - enemy.z) / distance;
     const isOutside = this.z < -WORLD.FENCE_THICKNESS;
     this.x = THREE.MathUtils.clamp(pushedX, -WORLD.MAX_X, WORLD.MAX_X);
     if (isOutside) this.z = THREE.MathUtils.clamp(pushedZ, WORLD.MIN_Z, -WORLD.FENCE_THICKNESS);
-    playSound('heroHit');
+  }
+
+  fall() {
+    this.health = 0;
+    this.lives -= 1;
+    this.downTime = this.lives > 0 ? HERO.RESPAWN_SECONDS : HERO.FINAL_FALL_SECONDS;
+    this.root.visible = true;
+    for (const action of [this.idleLegs, this.runLegs, this.aimArms, this.runArms, this.shootArms]) {
+      action.setEffectiveWeight(0);
+    }
+    this.fallBody.reset().play();
+    playSound('heroFall');
+  }
+
+  updateFall(deltaSeconds) {
+    this.downTime -= deltaSeconds;
+    this.character.update(deltaSeconds);
+    if (this.isDown) return;
+    if (this.lives <= 0) {
+      this.game.end('hero');
+      return;
+    }
+    this.placeInBase();
+    this.invulnerableTime = HERO.RESPAWN_PROTECTION;
   }
 
   animate(deltaSeconds, direction, isMoving, isAiming) {

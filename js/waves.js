@@ -36,6 +36,15 @@ export class WaveManager {
     this.pauseTime = WAVE.FIRST_DELAY;
   }
 
+  /** Number of the wave that gives the next upgrade once it is cleared. */
+  get nextPerkWave() {
+    return this.clearedCount - (this.clearedCount % WAVE.PERK_EVERY) + WAVE.PERK_EVERY;
+  }
+
+  get clearedCount() {
+    return this.isRunning ? this.number - 1 : this.number;
+  }
+
   get isBossWave() {
     return this.number % WAVE.BOSS_EVERY === 0;
   }

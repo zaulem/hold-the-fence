@@ -31,8 +31,14 @@ export const HERO = Object.freeze({
   SHOTS_PER_SECOND: 2.2,
   PICKUP_RADIUS: 1.5,
   STUN_SECONDS: 0.5,
+  MAX_HEALTH: 100,
+  /** Lives never come back during a run; health does, after each wave. */
+  LIVES: 3,
+  RESPAWN_SECONDS: 3,
+  RESPAWN_PROTECTION: 2,
+  /** Pause between the last fall and the game over screen. */
+  FINAL_FALL_SECONDS: 1.4,
   INVULNERABLE_SECONDS: 1.4,
-  COINS_LOST_ON_HIT: 4,
   RADIUS: 0.35,
 });
 
@@ -45,12 +51,13 @@ export const TOWER = Object.freeze({
   POSITIONS: Object.freeze({ towerLeft: [-3.4, 1.2], towerRight: [3.4, 1.2] }),
 });
 
+/** `damage` is dealt to the gate and `heroDamage` to the hero. */
 export const ENEMY_TYPES = Object.freeze({
-  minion:  { health: 2.4, speed: 1.6,  damage: 1,  coins: 2,  score: 10,  armor: 0,   scale: 0.72, radius: 0.42, firstWave: 1 },
-  rogue:   { health: 1.8, speed: 2.9,  damage: 1,  coins: 2,  score: 15,  armor: 0,   scale: 0.74, radius: 0.42, firstWave: 3 },
-  warrior: { health: 9,   speed: 1.05, damage: 3,  coins: 6,  score: 30,  armor: 0.6, scale: 0.98, radius: 0.6,  firstWave: 5 },
-  mage:    { health: 7,   speed: 1.2,  damage: 2,  coins: 6,  score: 40,  armor: 0,   scale: 0.9,  radius: 0.5,  firstWave: 7 },
-  boss:    { health: 60,  speed: 0.75, damage: 8,  coins: 40, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, firstWave: 10 },
+  minion:  { health: 2.4, speed: 1.6,  damage: 1,  heroDamage: 15, coins: 2,  score: 10,  armor: 0,   scale: 0.72, radius: 0.42, firstWave: 1 },
+  rogue:   { health: 1.8, speed: 2.9,  damage: 1,  heroDamage: 15, coins: 2,  score: 15,  armor: 0,   scale: 0.74, radius: 0.42, firstWave: 3 },
+  warrior: { health: 9,   speed: 1.05, damage: 3,  heroDamage: 30, coins: 6,  score: 30,  armor: 0.6, scale: 0.98, radius: 0.6,  firstWave: 5 },
+  mage:    { health: 7,   speed: 1.2,  damage: 2,  heroDamage: 15, coins: 6,  score: 40,  armor: 0,   scale: 0.9,  radius: 0.5,  firstWave: 7 },
+  boss:    { health: 60,  speed: 0.75, damage: 8,  heroDamage: 50, coins: 40, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, firstWave: 10 },
 });
 
 export const ENEMY = Object.freeze({
@@ -72,6 +79,8 @@ export const WAVE = Object.freeze({
   PAUSE: 4,
   SCORE_BONUS: 50,
   PERK_EVERY: 5,
+  /** Time to read "wave cleared" before the upgrade dialog opens. */
+  PERK_DELAY: 1.5,
   BOSS_EVERY: 10,
   MIN_SPAWN_INTERVAL: 0.38,
   BASE_SPAWN_INTERVAL: 1.1,
@@ -92,7 +101,9 @@ export const SHOP = Object.freeze({
   PAD_SIZE: 2.15,
   /** Small delay so running across a pad does not spend coins. */
   STAND_SECONDS: 0.25,
-  SECONDS_PER_COIN: 0.045,
+  /** Coins paid per second, and how much faster it gets while standing still. */
+  PAY_START_RATE: 20,
+  PAY_ACCELERATION: 60,
   DAMAGE_PER_LEVEL: 0.5,
   FIRE_RATE_PER_LEVEL: 0.28,
   MAGNET_RADIUS_PER_LEVEL: 0.9,
@@ -100,8 +111,8 @@ export const SHOP = Object.freeze({
 
 /** Upgrades offered every WAVE.PERK_EVERY waves. */
 export const PERKS = Object.freeze({
-  doubleArrow: { maxLevel: 2 },
-  piercing:    { maxLevel: 3 },
+  extraArrow:  { maxLevel: 2 },
+  bounce:      { maxLevel: 3 },
   critical:    { maxLevel: 4, chance: 0.15, multiplier: 2.5 },
   ice:         { maxLevel: 3, slowPerLevel: 0.18 },
   boots:       { maxLevel: 3, speed: 0.15 },
@@ -111,7 +122,7 @@ export const PERKS = Object.freeze({
 });
 export const PERK_CHOICES = 3;
 
-export const PROJECTILE = Object.freeze({ SPEED: 19, PIERCE_RADIUS: 3 });
+export const PROJECTILE = Object.freeze({ SPEED: 19, BOUNCE_RADIUS: 3 });
 
 export const COIN = Object.freeze({
   /** More coins than this per drop are merged into higher-value ones. */
@@ -123,4 +134,5 @@ export const COIN = Object.freeze({
 export const STORAGE_KEYS = Object.freeze({
   BEST_SCORE: 'holdTheFence.bestScore',
   LANGUAGE: 'holdTheFence.language',
+  TUTORIAL_DONE: 'holdTheFence.tutorialDone',
 });

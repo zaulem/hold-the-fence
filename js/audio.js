@@ -8,6 +8,7 @@ const SOUNDS = {
   gateHit:  { from: 110, to: 60,   seconds: 0.12, volume: 0.07,  wave: 'sawtooth' },
   heroHit:  { from: 180, to: 70,   seconds: 0.2,  volume: 0.08,  wave: 'sawtooth' },
   boss:     { from: 90,  to: 45,   seconds: 0.9,  volume: 0.12,  wave: 'sawtooth' },
+  heroFall: { from: 330, to: 55,   seconds: 0.55, volume: 0.09,  wave: 'triangle' },
   gameOver: { from: 220, to: 60,   seconds: 0.7,  volume: 0.08,  wave: 'triangle' },
 };
 
