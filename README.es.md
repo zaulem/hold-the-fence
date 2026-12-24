@@ -1,0 +1,74 @@
+# Hold the Fence
+
+[English](README.md) | **Español**
+
+Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la puerta de oleadas infinitas de esqueletos, arriésgate a salir de la cerca por monedas y gástalas en torres y mejoras.
+
+![Partida de Hold the Fence](docs/screenshot.png)
+
+## Características
+
+- Oleadas infinitas con un jefe cada 10
+- 5 tipos de enemigos, incluidos un guerrero blindado y un mago que invoca esbirros al caer
+- 2 torres construibles y 4 mejoras en la tienda
+- Eliges 1 de 3 mejoras al azar cada 5 oleadas
+- Récord guardado en el dispositivo
+- Inglés y español
+- Controles de teclado y táctiles
+
+## Cómo ejecutarlo
+
+El juego usa módulos de JavaScript, así que necesita un servidor local. Abrir `index.html` con doble clic no funciona.
+
+- **VS Code:** instala la extensión Live Server, haz clic derecho en `index.html` y elige *Open with Live Server*.
+- **Python:** ejecuta `python -m http.server 8000` en esta carpeta y abre <http://localhost:8000>.
+
+Requiere internet: Three.js y las fuentes se cargan desde un CDN. No hay nada que instalar ni compilar.
+
+## Cómo jugar
+
+| Acción | Teclado | Táctil |
+|---|---|---|
+| Moverse | WASD o flechas | Arrastrar en cualquier parte |
+| Disparar | Automático | Automático |
+| Comprar | Pararse en una casilla | Pararse en una casilla |
+
+Las monedas que queden en el suelo se recogen al terminar la oleada. Si tocas a un esqueleto, sueltas monedas. La partida termina cuando cae la puerta.
+
+## Estructura del proyecto
+
+| Archivo | Responsabilidad |
+|---|---|
+| `js/main.js` | Inicia el juego y conecta los sistemas |
+| `js/config.js` | Valores de balance y constantes |
+| `js/scene.js` | Renderizador, cámara, luces y escenario |
+| `js/models.js` | Carga de modelos y animación de personajes |
+| `js/hero.js` | Movimiento, disparo y daño recibido |
+| `js/enemies.js` | Comportamiento y ciclo de vida de enemigos |
+| `js/waves.js` | Qué aparece y cuándo |
+| `js/towers.js` | Construcción y puntería de torres |
+| `js/projectiles.js` | Flechas teledirigidas |
+| `js/coins.js` | Monedas: caída, recolección y pagos |
+| `js/shop.js` | Casillas que venden mejoras |
+| `js/perks.js` | Mejoras que se eligen cada 5 oleadas |
+| `js/score.js` | Puntos y récord |
+| `js/particles.js` | Efectos de partículas |
+| `js/input.js` | Teclado y joystick táctil |
+| `js/audio.js` | Sonidos sintetizados |
+| `js/ui.js` | HUD, menús y diálogos |
+| `js/i18n.js` | Textos en inglés y español |
+| `js/storage.js` | Acceso seguro a localStorage |
+
+Para cambiar la dificultad, edita `js/config.js`.
+
+## Hecho con
+
+- JavaScript (módulos ES), HTML y CSS
+- [Three.js](https://threejs.org/) r160
+
+Este proyecto se desarrolló con asistencia de IA (Claude).
+
+## Créditos y licencia
+
+- Código: [MIT](LICENSE)
+- Modelos y animaciones 3D: [KayKit](https://www.kaylousberg.com) de Kay Lousberg, [CC0](assets/LICENSE-KAYKIT.txt)

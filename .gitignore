@@ -1,0 +1,9 @@
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local tools
+node_modules/
+*.log

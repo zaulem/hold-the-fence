@@ -1,0 +1,166 @@
+import * as THREE from 'three';
+import { HERO, PERKS, SHOP, WORLD } from './config.js';
+import { playSound } from './audio.js';
+import { Character, filterClip } from './models.js';
+
+const HERO_SCALE = 0.86;
+const TURN_SPEED = 14;
+const MOVE_THRESHOLD = 0.1;
+const LEG_BONES = /^(root|hips|upperleg|lowerleg|foot|toes)/;
+const MUZZLE_HEIGHT = 0.95;
+const MAX_SHOOT_ANIMATION_SECONDS = 0.5;
+
+/** The crossbow hero. Legs and arms use separate animations, so it can run and shoot. */
+export class Hero {
+  constructor(game) {
+    this.game = game;
+    this.character = new Character('hero', HERO_SCALE);
+    this.root = this.character.root;
+    game.stage.scene.add(this.root);
+    this.setUpAnimations();
+    this.reset();
+  }
+
+  setUpAnimations() {
+    const { mixer } = this.character;
+    const isLeg = (bone) => LEG_BONES.test(bone);
+    const isUpperBody = (bone) => !LEG_BONES.test(bone);
+    this.idleLegs = mixer.clipAction(filterClip('Idle_A', isLeg)).play();
+    this.runLegs = mixer.clipAction(filterClip('Running_HoldingRifle', isLeg)).play();
+    this.aimArms = mixer.clipAction(filterClip('Ranged_2H_Aiming', isUpperBody)).play();
+    this.runArms = mixer.clipAction(filterClip('Running_HoldingRifle', isUpperBody)).play();
+    this.shootArms = mixer.clipAction(filterClip('Ranged_2H_Shoot', isUpperBody));
+    this.shootArms.setLoop(THREE.LoopOnce);
+    this.runWeight = 0;
+    this.aimWeight = 0;
+  }
+
+  reset() {
+    this.x = HERO.START_X;
+    this.z = HERO.START_Z;
+    this.coins = HERO.START_COINS;
+    this.heading = Math.PI;
+    this.shotCooldown = 0;
+    this.invulnerableTime = 0;
+    this.shootArms.stop();
+    this.root.visible = true;
+    this.root.rotation.y = this.heading;
+    this.root.position.set(this.x, 0.05, this.z);
+  }
+
+  get shotsPerSecond() {
+    return HERO.SHOTS_PER_SECOND * (1 + SHOP.FIRE_RATE_PER_LEVEL * this.game.shop.getLevel('fireRate'));
+  }
+
+  get damage() {
+    return HERO.DAMAGE * (1 + SHOP.DAMAGE_PER_LEVEL * this.game.shop.getLevel('damage'));
+  }
+
+  get speed() {
+    return HERO.SPEED * (1 + PERKS.boots.speed * this.game.perks.getLevel('boots'));
+  }
+
+  get pickupRadius() {
+    return HERO.PICKUP_RADIUS + SHOP.MAGNET_RADIUS_PER_LEVEL * this.game.shop.getLevel('magnet');
+  }
+
+  update(deltaSeconds, direction) {
+    this.invulnerableTime -= deltaSeconds;
+    this.shotCooldown -= deltaSeconds;
+    const isStunned = this.invulnerableTime > HERO.INVULNERABLE_SECONDS - HERO.STUN_SECONDS;
+    const isMoving = !isStunned && Math.hypot(direction.x, direction.z) > MOVE_THRESHOLD;
+    if (isMoving) this.move(direction, deltaSeconds);
+
+    const target = this.game.enemies.findNearest(this.x, this.z, HERO.RANGE);
+    if (target) this.heading = Math.atan2(target.x - this.x, target.z - this.z);
+    if (target && this.shotCooldown <= 0) this.shoot(target);
+
+    this.animate(deltaSeconds, direction, isMoving, Boolean(target));
+  }
+
+  move(direction, deltaSeconds) {
+    const { MAX_X, MIN_Z, MAX_Z } = WORLD;
+    const nextX = THREE.MathUtils.clamp(this.x + direction.x * this.speed * deltaSeconds, -MAX_X, MAX_X);
+    const nextZ = THREE.MathUtils.clamp(this.z + direction.z * this.speed * deltaSeconds, MIN_Z, MAX_Z);
+    this.moveAroundFence(nextX, nextZ);
+    this.heading = Math.atan2(direction.x, direction.z);
+  }
+
+  /** The hero can only cross the fence line through the gate. */
+  moveAroundFence(nextX, nextZ) {
+    const { GATE_HALF_WIDTH, FENCE_THICKNESS } = WORLD;
+    const touchesFence = Math.abs(nextX) > GATE_HALF_WIDTH && Math.abs(nextZ) < FENCE_THICKNESS;
+    if (!touchesFence) {
+      this.x = nextX;
+      this.z = nextZ;
+    } else if (Math.abs(this.z) >= FENCE_THICKNESS) {
+      this.x = nextX;
+      this.z = Math.sign(this.z) * FENCE_THICKNESS;
+    } else {
+      this.x = THREE.MathUtils.clamp(nextX, -GATE_HALF_WIDTH, GATE_HALF_WIDTH);
+      this.z = nextZ;
+    }
+  }
+
+  shoot(target) {
+    const { enemies, perks, projectiles } = this.game;
+    const interval = 1 / this.shotsPerSecond;
+    const arrowCount = 1 + perks.getLevel('doubleArrow');
+    this.shotCooldown = interval;
+    for (let i = 0; i < arrowCount; i += 1) {
+      // Extra arrows prefer enemies that are not already going to die.
+      const arrowTarget = i === 0 ? target : enemies.findNearest(this.x, this.z, HERO.RANGE) ?? target;
+      const isCritical = Math.random() < PERKS.critical.chance * perks.getLevel('critical');
+      projectiles.fire({
+        x: this.x + (i - (arrowCount - 1) / 2) * 0.3,
+        y: MUZZLE_HEIGHT,
+        z: this.z,
+        target: arrowTarget,
+        damage: this.damage * (isCritical ? PERKS.critical.multiplier : 1),
+        pierce: perks.getLevel('piercing'),
+        slow: PERKS.ice.slowPerLevel * perks.getLevel('ice'),
+      });
+    }
+    this.shootArms.timeScale = this.shootArms.getClip().duration / Math.min(interval, MAX_SHOOT_ANIMATION_SECONDS);
+    this.shootArms.reset().play();
+    playSound('shoot');
+  }
+
+  /** Touching an enemy knocks the hero back and drops some coins. */
+  takeHit(enemy) {
+    if (this.invulnerableTime > 0) return;
+    this.invulnerableTime = HERO.INVULNERABLE_SECONDS;
+    const lostCoins = Math.min(HERO.COINS_LOST_ON_HIT, this.coins);
+    this.coins -= lostCoins;
+    this.game.coins.drop(enemy.x, enemy.z - 1, lostCoins);
+    const distance = Math.hypot(this.x - enemy.x, this.z - enemy.z) || 1;
+    const pushedX = this.x + (this.x - enemy.x) / distance;
+    const pushedZ = this.z + (this.z - enemy.z) / distance;
+    const isOutside = this.z < -WORLD.FENCE_THICKNESS;
+    this.x = THREE.MathUtils.clamp(pushedX, -WORLD.MAX_X, WORLD.MAX_X);
+    if (isOutside) this.z = THREE.MathUtils.clamp(pushedZ, WORLD.MIN_Z, -WORLD.FENCE_THICKNESS);
+    playSound('heroHit');
+  }
+
+  animate(deltaSeconds, direction, isMoving, isAiming) {
+    const turn = this.heading - this.root.rotation.y;
+    const shortestTurn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    this.root.rotation.y += shortestTurn * Math.min(1, deltaSeconds * TURN_SPEED);
+    this.root.position.set(this.x, this.z > 0 ? 0.05 : 0.02, this.z);
+    // Blinks while invulnerable.
+    this.root.visible = this.invulnerableTime <= 0 || Math.floor(this.invulnerableTime * 14) % 2 === 0;
+
+    const blend = Math.min(1, deltaSeconds * 12);
+    this.runWeight += (Number(isMoving) - this.runWeight) * blend;
+    this.aimWeight += (Number(isAiming || !isMoving) - this.aimWeight) * blend;
+    const facing = Math.sin(this.heading) * direction.x + Math.cos(this.heading) * direction.z;
+    this.runLegs.timeScale = facing < -0.2 ? -1.1 : 1.1;
+    this.runLegs.setEffectiveWeight(this.runWeight);
+    this.idleLegs.setEffectiveWeight(1 - this.runWeight);
+    const shootWeight = this.shootArms.isRunning() ? 1 : 0;
+    this.shootArms.setEffectiveWeight(shootWeight);
+    this.aimArms.setEffectiveWeight(this.aimWeight * (1 - shootWeight));
+    this.runArms.setEffectiveWeight((1 - this.aimWeight) * (1 - shootWeight));
+    this.character.update(deltaSeconds);
+  }
+}

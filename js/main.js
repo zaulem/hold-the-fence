@@ -1,0 +1,178 @@
+import { GATE, MAX_FRAME_SECONDS, PERKS, WAVE } from './config.js';
+import { playSound, unlockAudio } from './audio.js';
+import { CoinManager } from './coins.js';
+import { EnemyManager } from './enemies.js';
+import { Hero } from './hero.js';
+import { translate } from './i18n.js';
+import { InputController } from './input.js';
+import { loadModels } from './models.js';
+import { ParticleSystem } from './particles.js';
+import { PerkCollection } from './perks.js';
+import { ProjectileManager } from './projectiles.js';
+import { Stage } from './scene.js';
+import { ScoreBoard } from './score.js';
+import { Shop } from './shop.js';
+import { TowerManager } from './towers.js';
+import { UserInterface } from './ui.js';
+import { WaveManager } from './waves.js';
+
+/** Connects every system and holds the state they share. */
+class Game {
+  constructor(stage, ui) {
+    this.stage = stage;
+    this.ui = ui;
+    this.state = 'menu'; // 'menu' | 'playing' | 'choosing'
+    this.gate = { health: GATE.HEALTH, maxHealth: GATE.HEALTH };
+    this.score = new ScoreBoard();
+    this.perks = new PerkCollection();
+    this.particles = new ParticleSystem(stage.scene);
+    this.waves = new WaveManager(this);
+    this.enemies = new EnemyManager(this);
+    this.projectiles = new ProjectileManager(this);
+    this.coins = new CoinManager(this);
+    this.towers = new TowerManager(this);
+    this.shop = new Shop(this);
+    this.hero = new Hero(this);
+    this.input = new InputController(
+      stage.renderer.domElement,
+      document.getElementById('joystick'),
+      document.getElementById('joystick-knob'),
+    );
+    ui.onPlay(() => this.start());
+    ui.showStart(this.score.best);
+  }
+
+  start() {
+    unlockAudio();
+    this.enemies.clear();
+    this.projectiles.clear();
+    this.coins.clear();
+    this.particles.clear();
+    this.score.reset();
+    this.perks.reset();
+    this.waves.reset();
+    this.towers.reset();
+    this.shop.reset();
+    this.hero.reset();
+    this.gate.maxHealth = GATE.HEALTH;
+    this.gate.health = GATE.HEALTH;
+    this.stage.gate.visible = true;
+    this.stage.refreshShadows();
+    this.state = 'playing';
+    this.input.setEnabled(true);
+    this.ui.showGame();
+  }
+
+  update(deltaSeconds) {
+    if (this.state !== 'playing') return;
+    this.waves.update(deltaSeconds);
+    this.hero.update(deltaSeconds, this.input.direction);
+    this.towers.update(deltaSeconds);
+    this.projectiles.update(deltaSeconds);
+    this.enemies.update(deltaSeconds);
+    this.coins.update(deltaSeconds);
+    this.shop.update(deltaSeconds);
+    this.particles.update(deltaSeconds);
+    this.ui.updateHud({
+      coins: this.hero.coins,
+      gateHealth: this.gate.health,
+      gateMaxHealth: this.gate.maxHealth,
+      wave: this.waves.number,
+      score: this.score.current,
+    });
+    if (this.gate.health <= 0) this.end();
+  }
+
+  damageGate(amount, x) {
+    this.gate.health -= amount;
+    this.particles.burst(x, 0.8, -0.2, 'wood', 3);
+    playSound('gateHit');
+  }
+
+  healGate(amount) {
+    this.gate.health = Math.min(this.gate.maxHealth, this.gate.health + amount);
+  }
+
+  onEnemyKilled(enemy) {
+    const isLucky = Math.random() < PERKS.luck.chance * this.perks.getLevel('luck');
+    this.score.addKill(enemy.stats.score);
+    this.coins.drop(enemy.x, enemy.z, enemy.stats.coins * (isLucky ? 2 : 1));
+    this.particles.burst(enemy.x, 0.6, enemy.z, 'bone', 8);
+    playSound('kill');
+  }
+
+  onWaveStarted() {
+    const { isBossWave, number: wave } = this.waves;
+    this.ui.showBanner(translate(isBossWave ? 'bossWave' : 'waveStart', { wave }));
+    if (isBossWave) playSound('boss');
+  }
+
+  onWaveCleared() {
+    const { number: wave } = this.waves;
+    const bonus = WAVE.SCORE_BONUS * wave;
+    this.score.addBonus(bonus);
+    this.coins.collectAll();
+    this.healGate(this.gate.maxHealth * PERKS.autoRepair.share * this.perks.getLevel('autoRepair'));
+    this.ui.showBanner(translate('waveCleared', { score: bonus }));
+    if (wave % WAVE.PERK_EVERY === 0) this.offerPerks();
+  }
+
+  offerPerks() {
+    const choices = this.perks.drawChoices();
+    if (choices.length === 0) return;
+    this.state = 'choosing';
+    this.input.setEnabled(false);
+    this.ui.choosePerk(choices, (id) => {
+      this.perks.add(id);
+      playSound('upgrade');
+      this.state = 'playing';
+      this.input.setEnabled(true);
+    });
+  }
+
+  end() {
+    this.state = 'menu';
+    this.input.setEnabled(false);
+    this.stage.gate.visible = false;
+    this.stage.refreshShadows();
+    const isNewBest = this.score.finishRun();
+    playSound('gameOver');
+    this.ui.showGameOver({
+      wave: this.waves.number,
+      kills: this.score.kills,
+      score: this.score.current,
+      best: this.score.best,
+      isNewBest,
+    });
+  }
+}
+
+function startLoop(game) {
+  let previousTime = performance.now();
+  game.stage.renderer.setAnimationLoop((time) => {
+    // Capped so a slow frame or a hidden tab does not make enemies jump.
+    const deltaSeconds = Math.min(MAX_FRAME_SECONDS, Math.max(0, time - previousTime) / 1000);
+    previousTime = time;
+    game.update(deltaSeconds);
+    game.stage.render(deltaSeconds, game.hero.z);
+  });
+}
+
+async function main() {
+  const ui = new UserInterface();
+  ui.showLoading(0);
+  try {
+    const stage = new Stage(document.getElementById('game-canvas'));
+    await loadModels((percent) => ui.showLoading(percent));
+    stage.addProps();
+    const game = new Game(stage, ui);
+    startLoop(game);
+    return game;
+  } catch (error) {
+    console.error(error);
+    ui.showLoadError();
+    return null;
+  }
+}
+
+main();
