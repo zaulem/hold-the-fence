@@ -4,6 +4,8 @@
 
 A small 3D medieval survival game that runs in the browser. Defend the gate from endless waves of skeletons and cursed adventurers, risk leaving the fence to grab coins, and spend them on towers and upgrades.
 
+**▶ [Play it online](https://zaulem.github.io/hold-the-fence/)**
+
 ![Hold the Fence gameplay](docs/screenshot.png)
 
 ## Features
@@ -18,15 +20,6 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 - Best score saved on the device
 - English and Spanish
 - Keyboard and touch controls
-
-## How to run
-
-The game uses JavaScript modules, so it needs a local server. Opening `index.html` with a double click does not work.
-
-- **VS Code:** install the Live Server extension, right-click `index.html` and choose *Open with Live Server*.
-- **Python:** run `python -m http.server 8000` in this folder and open <http://localhost:8000>.
-
-An internet connection is needed: Three.js and the fonts load from a CDN. There is nothing to install or build.
 
 ## How to play
 
@@ -69,6 +62,15 @@ Coins left on the ground are collected when the wave ends. Being hit costs healt
 | `js/storage.js` | Safe access to localStorage |
 
 To change the difficulty, edit `js/config.js`.
+
+## Run it locally
+
+The game uses JavaScript modules, so it needs a local server. Opening `index.html` with a double click does not work.
+
+- **VS Code:** install the Live Server extension, right-click `index.html` and choose *Open with Live Server*.
+- **Python:** run `python -m http.server 8000` in this folder and open <http://localhost:8000>.
+
+An internet connection is needed: Three.js and the fonts load from a CDN. There is nothing to install or build.
 
 ## Built with
 

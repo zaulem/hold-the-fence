@@ -4,6 +4,8 @@
 
 Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la puerta de oleadas infinitas de esqueletos y aventureros malditos, arriésgate a salir de la cerca por monedas y gástalas en torres y mejoras.
 
+**▶ [Jugar en línea](https://zaulem.github.io/hold-the-fence/)**
+
 ![Partida de Hold the Fence](docs/screenshot.png)
 
 ## Características
@@ -18,15 +20,6 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 - Récord guardado en el dispositivo
 - Inglés y español
 - Controles de teclado y táctiles
-
-## Cómo ejecutarlo
-
-El juego usa módulos de JavaScript, así que necesita un servidor local. Abrir `index.html` con doble clic no funciona.
-
-- **VS Code:** instala la extensión Live Server, haz clic derecho en `index.html` y elige *Open with Live Server*.
-- **Python:** ejecuta `python -m http.server 8000` en esta carpeta y abre <http://localhost:8000>.
-
-Requiere internet: Three.js y las fuentes se cargan desde un CDN. No hay nada que instalar ni compilar.
 
 ## Cómo jugar
 
@@ -69,6 +62,15 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpe
 | `js/storage.js` | Acceso seguro a localStorage |
 
 Para cambiar la dificultad, edita `js/config.js`.
+
+## Ejecutarlo en tu computadora
+
+El juego usa módulos de JavaScript, así que necesita un servidor local. Abrir `index.html` con doble clic no funciona.
+
+- **VS Code:** instala la extensión Live Server, haz clic derecho en `index.html` y elige *Open with Live Server*.
+- **Python:** ejecuta `python -m http.server 8000` en esta carpeta y abre <http://localhost:8000>.
+
+Requiere internet: Three.js y las fuentes se cargan desde un CDN. No hay nada que instalar ni compilar.
 
 ## Hecho con
 
