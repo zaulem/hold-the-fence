@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from './config.js';
+import { ENEMY_TYPES, STORAGE_KEYS } from './config.js';
 import { translate } from './i18n.js';
 import { readStorage, writeStorage } from './storage.js';
 
@@ -79,7 +79,7 @@ export class Guide {
   refresh() {
     if (this.intro && this.intro.delay <= 0) {
       const { type } = this.intro;
-      const label = translate(type === 'boss' ? 'newBoss' : 'newEnemy');
+      const label = translate(ENEMY_TYPES[type]?.isBoss ? 'newBoss' : 'newEnemy');
       this.ui.showNotice(`${label}: ${translate(`enemies.${type}.name`)}`, translate(`enemies.${type}.rule`));
     } else if (this.currentStep) {
       this.ui.showNotice('', translate(`tutorial.${this.currentStep}`));

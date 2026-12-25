@@ -157,10 +157,13 @@ export class Hero {
     if (!this.isDown) this.health = HERO.MAX_HEALTH;
   }
 
-  /** Touching an enemy costs health and knocks the hero back. */
-  takeHit(enemy) {
+  /**
+   * Costs health and knocks the hero back.
+   * @param {{ x: number, z: number, damage: number }} hit Where it came from and how much it hurts.
+   */
+  takeHit(hit) {
     if (this.isDown || this.invulnerableTime > 0) return;
-    this.health -= enemy.stats.heroDamage;
+    this.health -= hit.damage;
     this.game.ui.flashDamage();
     if (this.health <= 0) {
       this.fall();
@@ -168,14 +171,14 @@ export class Hero {
     }
     this.invulnerableTime = HERO.INVULNERABLE_SECONDS;
     this.stunTime = HERO.STUN_SECONDS;
-    this.knockBackFrom(enemy);
+    this.knockBackFrom(hit);
     playSound('heroHit');
   }
 
-  knockBackFrom(enemy) {
-    const distance = Math.hypot(this.x - enemy.x, this.z - enemy.z) || 1;
-    const pushedX = this.x + (this.x - enemy.x) / distance;
-    const pushedZ = this.z + (this.z - enemy.z) / distance;
+  knockBackFrom(source) {
+    const distance = Math.hypot(this.x - source.x, this.z - source.z) || 1;
+    const pushedX = this.x + (this.x - source.x) / distance;
+    const pushedZ = this.z + (this.z - source.z) / distance;
     const isOutside = this.z < -WORLD.FENCE_THICKNESS;
     this.x = THREE.MathUtils.clamp(pushedX, -WORLD.MAX_X, WORLD.MAX_X);
     if (isOutside) this.z = THREE.MathUtils.clamp(pushedZ, WORLD.MIN_Z, -WORLD.FENCE_THICKNESS);

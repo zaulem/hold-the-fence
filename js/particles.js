@@ -7,6 +7,7 @@ const MATERIALS = {
   bone: new THREE.MeshBasicMaterial({ color: '#f3e8cf' }),
   wood: new THREE.MeshBasicMaterial({ color: '#8a5a38' }),
   gold: new THREE.MeshBasicMaterial({ color: '#ffc83d' }),
+  heal: new THREE.MeshBasicMaterial({ color: '#8fe36b' }),
   magic: new THREE.MeshBasicMaterial({ color: '#c04a7a' }),
 };
 

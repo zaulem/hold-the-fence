@@ -1,16 +1,23 @@
-import { ENEMY_TYPES, WAVE } from './config.js';
+import { BOSS_PLAN, ENEMY_TYPES, GIANT, SPAWN_PLAN, WAVE } from './config.js';
 
-const isActive = (type, wave) => wave >= ENEMY_TYPES[type].firstWave;
-
-/** How many enemies of each type appear in a wave. */
+/** How many spawns of each kind a wave has. A swarm counts as one spawn. */
 export function getWaveComposition(wave) {
-  return {
-    minion: 5 + Math.ceil(wave * 1.6),
-    rogue: isActive('rogue', wave) ? 1 + Math.floor(wave * 0.7) : 0,
-    warrior: isActive('warrior', wave) ? Math.floor((wave - 1) / 3) : 0,
-    mage: isActive('mage', wave) ? Math.floor((wave - 3) / 4) : 0,
-    boss: wave % WAVE.BOSS_EVERY === 0 ? wave / WAVE.BOSS_EVERY : 0,
-  };
+  return Object.fromEntries(Object.entries(SPAWN_PLAN).map(([kind, { first, base, perWave }]) => {
+    const count = wave < first ? 0 : base + Math.floor((wave - first) * perWave);
+    return [kind, count];
+  }));
+}
+
+export function getBosses(wave) {
+  if (wave === 0 || wave % WAVE.BOSS_EVERY !== 0) return [];
+  const index = Math.min(wave / WAVE.BOSS_EVERY, BOSS_PLAN.length) - 1;
+  return BOSS_PLAN[index];
+}
+
+const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
+
+function createSpawn(kind) {
+  return kind === 'giant' ? { type: pickRandom(GIANT.TYPES), isGiant: true } : { type: kind };
 }
 
 function shuffle(items) {
@@ -45,18 +52,18 @@ export class WaveManager {
     return this.isRunning ? this.number - 1 : this.number;
   }
 
-  get isBossWave() {
-    return this.number % WAVE.BOSS_EVERY === 0;
+  get bosses() {
+    return getBosses(this.number);
   }
 
   start() {
     this.number += 1;
     this.isRunning = true;
     this.spawnCooldown = 0;
-    const { boss, ...regular } = getWaveComposition(this.number);
-    const enemies = Object.entries(regular).flatMap(([type, count]) => Array(count).fill(type));
+    const spawns = Object.entries(getWaveComposition(this.number))
+      .flatMap(([kind, count]) => Array.from({ length: count }, () => createSpawn(kind)));
     // Bosses close the wave.
-    this.spawnQueue = [...shuffle(enemies), ...Array(boss).fill('boss')];
+    this.spawnQueue = [...shuffle(spawns), ...this.bosses.map((type) => ({ type }))];
     this.game.onWaveStarted();
   }
 
@@ -69,8 +76,9 @@ export class WaveManager {
     }
     if (this.spawnQueue.length > 0) {
       this.spawnCooldown -= deltaSeconds;
-      if (this.spawnCooldown > 0 || enemies.isFull) return;
-      enemies.spawn(this.spawnQueue.shift());
+      const { groupSize = 1 } = ENEMY_TYPES[this.spawnQueue[0].type];
+      if (this.spawnCooldown > 0 || !enemies.hasRoomFor(groupSize)) return;
+      enemies.spawnGroup(this.spawnQueue.shift());
       const interval = WAVE.BASE_SPAWN_INTERVAL - this.number * WAVE.SPAWN_INTERVAL_STEP;
       this.spawnCooldown = Math.max(WAVE.MIN_SPAWN_INTERVAL, interval);
     } else if (enemies.alive.length === 0) {

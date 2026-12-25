@@ -9,25 +9,69 @@ const LEFT_HAND = 'handslotl';
 
 const PROP_NAMES = [
   'crossbow', 'arrow', 'blade', 'axe', 'shield', 'staff',
+  'bow', 'great-axe', 'great-sword', 'magic-staff', 'dagger',
   'log-stack', 'stone-chunks', 'anvil', 'torch',
 ];
 
-/** Which body and weapons each character uses. */
+/** Share of the original colors lost to the curse. */
+const CURSED = 0.45;
+const FULLY_CURSED = 1;
+
+/** Which body and weapons each character uses, and how much the curse repaints it. */
 const CHARACTERS = {
   hero:    { body: 'hero', [RIGHT_HAND]: 'crossbow' },
   minion:  { body: 'skeleton-minion' },
   rogue:   { body: 'skeleton-rogue', [RIGHT_HAND]: 'blade' },
   warrior: { body: 'skeleton-warrior', [RIGHT_HAND]: 'blade', [LEFT_HAND]: 'shield' },
   mage:    { body: 'skeleton-mage', [RIGHT_HAND]: 'staff' },
-  boss:    { body: 'skeleton-warrior', [RIGHT_HAND]: 'axe' },
+  swarm:   { body: 'skeleton-minion' },
+  boneKing: { body: 'skeleton-warrior', [RIGHT_HAND]: 'axe' },
+  barbarian: { body: 'barbarian', [RIGHT_HAND]: 'great-axe', curse: CURSED },
+  ranger: { body: 'ranger', [LEFT_HAND]: 'bow', curse: CURSED },
+  cursedMage: { body: 'mage', [RIGHT_HAND]: 'magic-staff', curse: CURSED },
+  knight: { body: 'knight', [RIGHT_HAND]: 'great-sword', curse: CURSED },
+  // The clone wears the body of the hero, in violet.
+  clone: { body: 'hero', [RIGHT_HAND]: 'dagger', curse: FULLY_CURSED },
 };
 
 const HIT_FLASH = new THREE.Color('#ffffff');
 const ICE_TINT = new THREE.Color('#2f7fd0');
+const RAGE_TINT = new THREE.Color('#d3211c');
 const NO_TINT = new THREE.Color('#000000');
 
 const models = new Map();
 const clips = new Map();
+const cursedTextures = new Map();
+
+/** Copy of a texture blended with violet. Copies are shared by characters of the same type. */
+function getCursedTexture(texture, share) {
+  const key = `${texture.uuid}-${share}`;
+  if (!cursedTextures.has(key)) cursedTextures.set(key, paintCursedTexture(texture, share));
+  return cursedTextures.get(key);
+}
+
+function paintCursedTexture(texture, share) {
+  const { width, height } = texture.image;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  context.drawImage(texture.image, 0, 0);
+  const pixels = context.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) {
+    const brightness = (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 255;
+    const violet = [30 + brightness * 130, 12 + brightness * 70, 58 + brightness * 185];
+    for (let channel = 0; channel < 3; channel += 1) {
+      data[i + channel] += (violet[channel] - data[i + channel]) * share;
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  const cursedTexture = new THREE.CanvasTexture(canvas);
+  cursedTexture.flipY = texture.flipY;
+  cursedTexture.colorSpace = texture.colorSpace;
+  return cursedTexture;
+}
 
 /** Lambert is much cheaper than the default PBR material on phones. */
 function toCheapMaterial(material) {
@@ -101,7 +145,7 @@ export function filterClip(name, acceptsBone) {
 /** One animated character with its own skeleton and materials. */
 export class Character {
   constructor(type, scale) {
-    const { body, ...weapons } = CHARACTERS[type];
+    const { body, curse = 0, ...weapons } = CHARACTERS[type];
     this.root = cloneSkinned(models.get(body));
     this.root.scale.setScalar(scale);
     this.mixer = new THREE.AnimationMixer(this.root);
@@ -113,6 +157,11 @@ export class Character {
       this.root.getObjectByName(bone).add(createProp(weapon));
     }
     this.makeMaterialsUnique();
+    if (curse > 0) this.applyCurse(curse);
+  }
+
+  applyCurse(share) {
+    for (const material of this.tintedMaterials) material.map = getCursedTexture(material.map, share);
   }
 
   /** Tints must not spread to other characters that share the same model. */
@@ -126,8 +175,11 @@ export class Character {
     this.tintedMaterials = [...copies.values()];
   }
 
-  setTint({ isHit, isSlowed }) {
-    const tint = isHit ? HIT_FLASH : isSlowed ? ICE_TINT : NO_TINT;
+  setTint({ isHit = false, isSlowed = false, isEnraged = false } = {}) {
+    let tint = NO_TINT;
+    if (isHit) tint = HIT_FLASH;
+    else if (isSlowed) tint = ICE_TINT;
+    else if (isEnraged) tint = RAGE_TINT;
     const intensity = isHit ? 0.8 : 0.45;
     for (const material of this.tintedMaterials) {
       material.emissive.copy(tint);

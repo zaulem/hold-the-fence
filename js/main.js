@@ -1,6 +1,7 @@
 import { GATE, MAX_FRAME_SECONDS, PERKS, WAVE } from './config.js';
 import { playSound, unlockAudio } from './audio.js';
 import { CoinManager } from './coins.js';
+import { EnemyArrowManager } from './enemy-arrows.js';
 import { EnemyManager } from './enemies.js';
 import { Guide } from './guide.js';
 import { Hero } from './hero.js';
@@ -33,6 +34,7 @@ class Game {
     this.particles = new ParticleSystem(stage.scene);
     this.waves = new WaveManager(this);
     this.enemies = new EnemyManager(this);
+    this.enemyArrows = new EnemyArrowManager(this);
     this.projectiles = new ProjectileManager(this);
     this.coins = new CoinManager(this);
     this.towers = new TowerManager(this);
@@ -58,6 +60,7 @@ class Game {
     unlockAudio();
     this.enemies.clear();
     this.projectiles.clear();
+    this.enemyArrows.clear();
     this.coins.clear();
     this.particles.clear();
     this.overlay.clear();
@@ -111,6 +114,7 @@ class Game {
     this.towers.update(deltaSeconds);
     this.projectiles.update(deltaSeconds);
     this.enemies.update(deltaSeconds);
+    this.enemyArrows.update(deltaSeconds);
     this.coins.update(deltaSeconds);
     this.shop.update(deltaSeconds);
     this.particles.update(deltaSeconds);
@@ -152,8 +156,8 @@ class Game {
     this.gate.health = Math.min(this.gate.maxHealth, this.gate.health + amount);
   }
 
-  onEnemySpawned({ type }) {
-    this.guide.onEnemySpawned(type);
+  onEnemySpawned({ type, isGiant }) {
+    this.guide.onEnemySpawned(isGiant ? 'giant' : type);
   }
 
   onPurchase() {
@@ -165,14 +169,15 @@ class Game {
     const isLucky = Math.random() < PERKS.luck.chance * this.perks.getLevel('luck');
     this.score.addKill(enemy.stats.score);
     this.coins.drop(enemy.x, enemy.z, enemy.stats.coins * (isLucky ? 2 : 1));
-    this.particles.burst(enemy.x, 0.6, enemy.z, 'bone', 8);
+    this.particles.burst(enemy.x, 0.6, enemy.z, enemy.stats.isCursed ? 'magic' : 'bone', 8);
     playSound('kill');
   }
 
   onWaveStarted() {
-    const { isBossWave, number: wave } = this.waves;
-    this.ui.showBanner(translate(isBossWave ? 'bossWave' : 'waveStart', { wave }));
-    if (isBossWave) playSound('boss');
+    const { bosses, number: wave } = this.waves;
+    const messages = ['waveStart', 'bossWave', 'bossesWave'];
+    this.ui.showBanner(translate(messages[bosses.length], { wave }));
+    if (bosses.length > 0) playSound('boss');
   }
 
   onWaveCleared() {

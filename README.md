@@ -2,14 +2,15 @@
 
 **English** | [Español](README.es.md)
 
-A small 3D medieval survival game that runs in the browser. Defend the gate from endless waves of skeletons, risk leaving the fence to grab coins, and spend them on towers and upgrades.
+A small 3D medieval survival game that runs in the browser. Defend the gate from endless waves of skeletons and cursed adventurers, risk leaving the fence to grab coins, and spend them on towers and upgrades.
 
 ![Hold the Fence gameplay](docs/screenshot.png)
 
 ## Features
 
-- Endless waves with a boss every 10 waves
-- 5 enemy types, including an armored warrior and a mage that summons minions when defeated
+- Endless waves with a boss every 10 waves, 2 bosses in total
+- 9 enemy types with their own rules: archers that shoot over the fence, mages that heal, a clone that hunts you and more
+- Giant versions of the common enemies from wave 18
 - 3 lives and a health bar that refills after every wave
 - 2 buildable towers and 4 shop upgrades
 - Pick 1 of 3 random perks every 5 waves
@@ -35,7 +36,7 @@ An internet connection is needed: Three.js and the fonts load from a CDN. There 
 | Buy | Stand on a tile (it pays faster the longer you stay) | Same |
 | Pause, restart or change language | P or Esc | Pause button |
 
-Coins left on the ground are collected when the wave ends. Touching a skeleton costs health; at zero you lose a life and come back after 3 seconds. The run ends when the gate falls or you lose your 3 lives.
+Coins left on the ground are collected when the wave ends. Being hit costs health; at zero you lose a life and come back after 3 seconds. The run ends when the gate falls or you lose your 3 lives.
 
 ## Project structure
 
@@ -46,10 +47,12 @@ Coins left on the ground are collected when the wave ends. Touching a skeleton c
 | `js/scene.js` | Renderer, camera, lights and scenery |
 | `js/models.js` | Model loading and character animation |
 | `js/hero.js` | Movement, shooting and damage taken |
-| `js/enemies.js` | Enemy behavior and life cycle |
+| `js/enemies.js` | Enemy movement, attacks and life cycle |
+| `js/abilities.js` | Special rules of the cursed adventurers |
+| `js/enemy-arrows.js` | Arrows shot by enemies |
 | `js/waves.js` | What spawns and when |
 | `js/towers.js` | Tower building and targeting |
-| `js/projectiles.js` | Homing arrows |
+| `js/projectiles.js` | Homing arrows of the hero and the towers |
 | `js/coins.js` | Coin drops, pickup and payments |
 | `js/shop.js` | Floor tiles that sell upgrades |
 | `js/perks.js` | Perks picked every 5 waves |

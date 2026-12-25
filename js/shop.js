@@ -89,7 +89,7 @@ export class Shop {
     pad.payCredit = 0;
     if (pad.id === 'repair') {
       gate.maxHealth += GATE.REPAIR_MAX_BONUS;
-      this.game.healGate(GATE.REPAIR_AMOUNT);
+      this.game.healGate(Math.max(GATE.REPAIR_MINIMUM, gate.maxHealth * GATE.REPAIR_SHARE));
     } else if (pad.id.startsWith('tower')) {
       towers.setLevel(pad.id, pad.level);
     }

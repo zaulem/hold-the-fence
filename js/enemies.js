@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ENEMY, ENEMY_PATH, ENEMY_TYPES, HERO } from './config.js';
+import { ENEMY, ENEMY_PATH, ENEMY_TYPES, GIANT, HERO, SPAWN_PLAN } from './config.js';
+import { runAbility } from './abilities.js';
 import { Character } from './models.js';
 
 const LAST_WAYPOINT = ENEMY_PATH.length - 1;
@@ -8,13 +9,38 @@ const HIT_FLASH_SECONDS = 0.09;
 /** Speed at which the walking clips look natural, used to match feet and movement. */
 const WALK_CLIP_SPEED = 1.5;
 const RUN_CLIP_SPEED = 3;
+const MIN_RUN_SPEED = 2.2;
+const SWARM_SPREAD = 1.6;
 const SHADOW_MATERIAL = new THREE.MeshBasicMaterial({ color: '#2b2233', transparent: true, opacity: 0.28, depthWrite: false });
 const SHADOW_GEOMETRY = new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2);
 
-const ATTACK_CLIPS = { boss: 'Melee_2H_Attack_Spin' };
+const ATTACK_CLIPS = {
+  boneKing: 'Melee_2H_Attack_Spin',
+  knight: 'Melee_2H_Attack_Spin',
+  barbarian: 'Melee_2H_Attack_Chop',
+};
 const DEFAULT_ATTACK_CLIP = 'Melee_1H_Attack_Chop';
+const SKELETON_CLIPS = { spawn: 'Skeletons_Spawn_Ground', walk: 'Skeletons_Walking', death: 'Skeletons_Death' };
+const CURSED_CLIPS = { spawn: 'Spawn_Ground', walk: 'Walking_A', death: 'Death_A' };
 
-/** Life cycle: spawning → walking → attacking → (summoning, mages only) → dying. */
+const getClips = ({ stats }) => (stats.isCursed ? CURSED_CLIPS : SKELETON_CLIPS);
+
+function getStats(type, isGiant) {
+  const stats = ENEMY_TYPES[type];
+  if (!isGiant) return stats;
+  return {
+    ...stats,
+    health: stats.health * GIANT.HEALTH,
+    speed: stats.speed * GIANT.SPEED,
+    damage: stats.damage * GIANT.DAMAGE,
+    coins: stats.coins * GIANT.REWARD,
+    score: stats.score * GIANT.REWARD,
+    scale: stats.scale * GIANT.SCALE,
+    radius: stats.radius * GIANT.SCALE,
+  };
+}
+
+/** Life cycle: spawning → walking → attacking → (summoning, skeleton mages only) → dying. */
 export class EnemyManager {
   constructor(game) {
     this.game = game;
@@ -25,26 +51,47 @@ export class EnemyManager {
   }
 
   get isFull() {
-    return this.alive.length >= ENEMY.MAX_ON_SCREEN;
+    return !this.hasRoomFor(1);
   }
 
-  spawn(type, position = null) {
-    const stats = ENEMY_TYPES[type];
-    const { number: wave } = this.game.waves;
+  get bosses() {
+    return this.alive.filter(({ stats }) => stats.isBoss);
+  }
+
+  hasRoomFor(count) {
+    return this.alive.length + count <= ENEMY.MAX_ON_SCREEN;
+  }
+
+  /** Spawns one enemy, or a whole group for types such as the swarm. */
+  spawnGroup({ type, isGiant = false }) {
+    const { groupSize = 1 } = ENEMY_TYPES[type];
     const [startX, startZ] = ENEMY_PATH[0];
+    for (let i = 0; i < groupSize; i += 1) {
+      const spread = groupSize > 1 ? SWARM_SPREAD : 1;
+      const x = startX + (Math.random() - 0.5) * spread;
+      const z = startZ + (Math.random() - 0.5) * spread;
+      this.spawn(type, { x, z, waypoint: 1 }, isGiant);
+    }
+  }
+
+  spawn(type, { x, z, waypoint }, isGiant = false) {
+    const stats = getStats(type, isGiant);
+    const { number: wave } = this.game.waves;
     const health = stats.health * ENEMY.HEALTH_GROWTH ** (wave - 1);
-    const laneOffset = (Math.random() - 0.5) * 1.1;
+    const wavesSinceDebut = Math.max(0, wave - (SPAWN_PLAN[type]?.first ?? wave));
     const enemy = {
       type,
       stats,
+      isGiant,
       character: this.pools[type].pop() ?? this.createCharacter(type),
       health,
       maxHealth: health,
-      armor: stats.armor && stats.armor * (1 + ENEMY.ARMOR_GROWTH * (wave - stats.firstWave)),
-      x: position?.x ?? startX + laneOffset,
-      z: position?.z ?? startZ + (Math.random() - 0.5),
-      waypoint: position?.waypoint ?? 1,
-      laneOffset,
+      armor: stats.armor * (1 + ENEMY.ARMOR_GROWTH * wavesSinceDebut),
+      speed: stats.speed,
+      x,
+      z,
+      waypoint,
+      laneOffset: (Math.random() - 0.5) * 1.1,
       queueOffset: Math.random() * 0.9,
       state: 'spawning',
       stateTime: ENEMY.SPAWN_SECONDS,
@@ -53,12 +100,16 @@ export class EnemyManager {
       flashTime: 0,
       slowTime: 0,
       slowShare: 0,
+      isEnraged: false,
+      abilityCooldown: 0,
+      action: null,
     };
-    const { character } = enemy;
-    character.root.position.set(enemy.x, 0, enemy.z);
-    character.root.rotation.y = 0;
-    character.root.visible = true;
-    character.play('Skeletons_Spawn_Ground', { seconds: ENEMY.SPAWN_SECONDS, loop: false });
+    const { root } = enemy.character;
+    root.scale.setScalar(stats.scale);
+    root.position.set(x, 0, z);
+    root.rotation.y = 0;
+    root.visible = true;
+    enemy.character.play(getClips(enemy).spawn, { seconds: ENEMY.SPAWN_SECONDS, loop: false });
     this.alive.push(enemy);
     this.game.onEnemySpawned(enemy);
     return enemy;
@@ -71,10 +122,6 @@ export class EnemyManager {
     character.root.add(shadow);
     this.game.stage.scene.add(character.root);
     return character;
-  }
-
-  get bosses() {
-    return this.alive.filter((enemy) => enemy.type === 'boss');
   }
 
   /** Nearest enemy that arrows already in flight will not kill. */
@@ -105,7 +152,7 @@ export class EnemyManager {
       enemy.slowTime = ENEMY.SLOW_SECONDS;
       enemy.slowShare = slow;
     }
-    this.game.particles.burst(enemy.x, enemy.stats.scale, enemy.z, 'bone', 2);
+    this.game.particles.burst(enemy.x, enemy.stats.scale, enemy.z, enemy.stats.isCursed ? 'magic' : 'bone', 2);
     // Tiny leftovers come from rounding, not from real health.
     if (enemy.health > 1e-6) return;
     enemy.health = 0;
@@ -131,8 +178,8 @@ export class EnemyManager {
   kill(enemy) {
     enemy.state = 'dying';
     enemy.stateTime = ENEMY.DEATH_SECONDS;
-    enemy.character.setTint({});
-    enemy.character.play('Skeletons_Death', { seconds: ENEMY.DEATH_SECONDS, loop: false, fade: 0.05 });
+    enemy.character.setTint();
+    enemy.character.play(getClips(enemy).death, { seconds: ENEMY.DEATH_SECONDS, loop: false, fade: 0.05 });
     this.alive.splice(this.alive.indexOf(enemy), 1);
     this.dying.push(enemy);
     this.game.onEnemyKilled(enemy);
@@ -162,22 +209,23 @@ export class EnemyManager {
     } else if (enemy.state === 'spawning') {
       if (enemy.stateTime <= 0) this.startWalking(enemy);
     } else {
-      if (enemy.state === 'walking') this.walk(enemy, enemyDelta);
-      else this.attack(enemy, enemyDelta);
+      const isBusy = runAbility(enemy, this.game, enemyDelta);
+      if (!isBusy && enemy.state === 'walking') this.walk(enemy, enemyDelta);
+      else if (!isBusy) this.attack(enemy, enemyDelta);
       this.touchHero(enemy);
     }
 
-    enemy.character.setTint({ isHit: enemy.flashTime > 0, isSlowed });
+    enemy.character.setTint({ isHit: enemy.flashTime > 0, isSlowed, isEnraged: enemy.isEnraged });
     enemy.character.root.position.set(enemy.x, 0.04, enemy.z);
     enemy.character.update(enemyDelta);
   }
 
   startWalking(enemy) {
     enemy.state = 'walking';
-    const isRunner = enemy.type === 'rogue';
-    const clip = isRunner ? 'Running_A' : 'Skeletons_Walking';
-    const clipSpeed = isRunner ? RUN_CLIP_SPEED : WALK_CLIP_SPEED * enemy.stats.scale;
-    enemy.character.play(clip, { speed: enemy.stats.speed / clipSpeed });
+    const isRunning = enemy.speed > MIN_RUN_SPEED;
+    const clip = isRunning ? 'Running_A' : getClips(enemy).walk;
+    const clipSpeed = isRunning ? RUN_CLIP_SPEED : WALK_CLIP_SPEED * enemy.stats.scale;
+    enemy.character.play(clip, { speed: enemy.speed / clipSpeed });
   }
 
   walk(enemy, deltaSeconds) {
@@ -186,18 +234,22 @@ export class EnemyManager {
     // At the gate they spread sideways and queue, so they do not overlap.
     const targetX = waypointX + enemy.laneOffset * (isLast ? 2 : 1);
     const targetZ = waypointZ - (isLast ? enemy.stats.radius * 0.6 + enemy.queueOffset : 0);
+    if (!this.moveTowards(enemy, targetX, targetZ, deltaSeconds)) return;
+    if (isLast) enemy.state = 'attacking';
+    else enemy.waypoint += 1;
+  }
+
+  /** Moves one step and returns true on arrival. */
+  moveTowards(enemy, targetX, targetZ, deltaSeconds) {
     const offsetX = targetX - enemy.x;
     const offsetZ = targetZ - enemy.z;
     const distance = Math.hypot(offsetX, offsetZ);
-    if (distance < 0.1) {
-      if (isLast) enemy.state = 'attacking';
-      else enemy.waypoint += 1;
-      return;
-    }
-    const step = Math.min(distance, enemy.stats.speed * deltaSeconds);
+    if (distance < 0.1) return true;
+    const step = Math.min(distance, enemy.speed * deltaSeconds);
     enemy.x += (offsetX / distance) * step;
     enemy.z += (offsetZ / distance) * step;
     this.turnTo(enemy, Math.atan2(offsetX, offsetZ), deltaSeconds);
+    return false;
   }
 
   attack(enemy, deltaSeconds) {
@@ -216,10 +268,10 @@ export class EnemyManager {
     rotation.y += turn * Math.min(1, deltaSeconds * TURN_SPEED);
   }
 
-  touchHero(enemy) {
+  touchHero({ x, z, stats }) {
     const { hero } = this.game;
-    const distance = Math.hypot(enemy.x - hero.x, enemy.z - hero.z);
-    if (distance < enemy.stats.radius + HERO.RADIUS) hero.takeHit(enemy);
+    const distance = Math.hypot(x - hero.x, z - hero.z);
+    if (distance < stats.radius + HERO.RADIUS) hero.takeHit({ x, z, damage: stats.heroDamage });
   }
 
   release(enemy) {

@@ -19,7 +19,13 @@ export const ENEMY_PATH = Object.freeze([
   [-3, -15.5], [-3, -11], [3, -8.5], [3, -5], [0, -3], [0, -0.7],
 ]);
 
-export const GATE = Object.freeze({ HEALTH: 30, REPAIR_AMOUNT: 18, REPAIR_MAX_BONUS: 4 });
+export const GATE = Object.freeze({
+  HEALTH: 30,
+  /** A repair heals this share of the full health, but never less than the minimum. */
+  REPAIR_SHARE: 0.4,
+  REPAIR_MINIMUM: 18,
+  REPAIR_MAX_BONUS: 4,
+});
 
 export const HERO = Object.freeze({
   START_X: 0,
@@ -51,14 +57,48 @@ export const TOWER = Object.freeze({
   POSITIONS: Object.freeze({ towerLeft: [-3.4, 1.2], towerRight: [3.4, 1.2] }),
 });
 
-/** `damage` is dealt to the gate and `heroDamage` to the hero. */
+/**
+ * `damage` is dealt to the gate and `heroDamage` to the hero.
+ * `isCursed` enemies are human adventurers, so they move and die differently from skeletons.
+ */
 export const ENEMY_TYPES = Object.freeze({
-  minion:  { health: 2.4, speed: 1.6,  damage: 1,  heroDamage: 15, coins: 2,  score: 10,  armor: 0,   scale: 0.72, radius: 0.42, firstWave: 1 },
-  rogue:   { health: 1.8, speed: 2.9,  damage: 1,  heroDamage: 15, coins: 2,  score: 15,  armor: 0,   scale: 0.74, radius: 0.42, firstWave: 3 },
-  warrior: { health: 9,   speed: 1.05, damage: 3,  heroDamage: 30, coins: 6,  score: 30,  armor: 0.6, scale: 0.98, radius: 0.6,  firstWave: 5 },
-  mage:    { health: 7,   speed: 1.2,  damage: 2,  heroDamage: 15, coins: 6,  score: 40,  armor: 0,   scale: 0.9,  radius: 0.5,  firstWave: 7 },
-  boss:    { health: 60,  speed: 0.75, damage: 8,  heroDamage: 50, coins: 40, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, firstWave: 10 },
+  minion:     { health: 2.4, speed: 1.6,  damage: 1, heroDamage: 15, coins: 2,  score: 10,  armor: 0,   scale: 0.72, radius: 0.42 },
+  rogue:      { health: 1.8, speed: 2.9,  damage: 1, heroDamage: 15, coins: 2,  score: 15,  armor: 0,   scale: 0.74, radius: 0.42 },
+  warrior:    { health: 9,   speed: 1.05, damage: 3, heroDamage: 30, coins: 6,  score: 30,  armor: 0.6, scale: 0.98, radius: 0.6 },
+  mage:       { health: 7,   speed: 1.2,  damage: 2, heroDamage: 15, coins: 6,  score: 40,  armor: 0,   scale: 0.9,  radius: 0.5 },
+  swarm:      { health: 1,   speed: 2.5,  damage: 1, heroDamage: 10, coins: 1,  score: 5,   armor: 0,   scale: 0.5,  radius: 0.3, groupSize: 5 },
+  barbarian:  { health: 7,   speed: 1.3,  damage: 2, heroDamage: 30, coins: 6,  score: 40,  armor: 0,   scale: 0.92, radius: 0.55, isCursed: true },
+  ranger:     { health: 5,   speed: 1.3,  damage: 1, heroDamage: 15, coins: 6,  score: 45,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
+  cursedMage: { health: 7,   speed: 1.1,  damage: 2, heroDamage: 15, coins: 6,  score: 50,  armor: 0,   scale: 0.86, radius: 0.5, isCursed: true },
+  clone:      { health: 9,   speed: 3.2,  damage: 2, heroDamage: 25, coins: 8,  score: 60,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
+  boneKing:   { health: 60,  speed: 0.75, damage: 8, heroDamage: 50, coins: 40, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true },
+  knight:     { health: 75,  speed: 0.7,  damage: 9, heroDamage: 50, coins: 50, score: 300, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true, isCursed: true },
 });
+
+/** Giants are normal enemies with these multipliers. */
+export const GIANT = Object.freeze({
+  TYPES: Object.freeze(['minion', 'rogue', 'warrior', 'barbarian']),
+  HEALTH: 3,
+  SPEED: 0.65,
+  DAMAGE: 2,
+  REWARD: 3,
+  SCALE: 1.45,
+});
+
+/** Special rules of the cursed adventurers. */
+export const ABILITIES = Object.freeze({
+  RAGE_HEALTH_SHARE: 0.5,
+  RAGE_SPEED: 1.8,
+  BOW_RANGE: 8,
+  BOW_COOLDOWN: 2.6,
+  BOW_SECONDS: 1,
+  HEAL_RADIUS: 3.5,
+  HEAL_SHARE: 0.18,
+  HEAL_COOLDOWN: 3.5,
+  HEAL_SECONDS: 1,
+});
+
+export const ENEMY_ARROW = Object.freeze({ SPEED: 9, HIT_RADIUS: 0.55, LIFETIME: 1.5 });
 
 export const ENEMY = Object.freeze({
   MAX_ON_SCREEN: 25,
@@ -73,6 +113,26 @@ export const ENEMY = Object.freeze({
   MAGE_SUMMON_COUNT: 2,
   SLOW_SECONDS: 1.5,
 });
+
+/**
+ * When each enemy first appears and how fast its number grows:
+ * count = base + (wave - first) * perWave, rounded down.
+ */
+export const SPAWN_PLAN = Object.freeze({
+  minion:     { first: 1,  base: 7, perWave: 1 },
+  rogue:      { first: 3,  base: 2, perWave: 0.4 },
+  warrior:    { first: 4,  base: 1, perWave: 0.2 },
+  barbarian:  { first: 6,  base: 1, perWave: 0.2 },
+  mage:       { first: 8,  base: 1, perWave: 0.2 },
+  swarm:      { first: 11, base: 1, perWave: 0.2 },
+  ranger:     { first: 12, base: 1, perWave: 0.2 },
+  cursedMage: { first: 14, base: 1, perWave: 0.15 },
+  clone:      { first: 16, base: 1, perWave: 0.15 },
+  giant:      { first: 18, base: 1, perWave: 0.34 },
+});
+
+/** Bosses of waves 10, 20 and 30. Later boss waves repeat the last group. */
+export const BOSS_PLAN = Object.freeze([['boneKing'], ['knight'], ['boneKing', 'knight']]);
 
 export const WAVE = Object.freeze({
   FIRST_DELAY: 2,

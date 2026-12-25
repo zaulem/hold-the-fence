@@ -2,14 +2,15 @@
 
 [English](README.md) | **Español**
 
-Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la puerta de oleadas infinitas de esqueletos, arriésgate a salir de la cerca por monedas y gástalas en torres y mejoras.
+Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la puerta de oleadas infinitas de esqueletos y aventureros malditos, arriésgate a salir de la cerca por monedas y gástalas en torres y mejoras.
 
 ![Partida de Hold the Fence](docs/screenshot.png)
 
 ## Características
 
-- Oleadas infinitas con un jefe cada 10
-- 5 tipos de enemigos, incluidos un guerrero blindado y un mago que invoca esbirros al caer
+- Oleadas infinitas con un jefe cada 10, 2 jefes en total
+- 9 tipos de enemigos con reglas propias: arqueros que disparan sobre la cerca, magos que curan, un clon que te persigue y más
+- Versiones gigantes de los enemigos comunes desde la oleada 18
 - 3 vidas y una barra de salud que se llena al terminar cada oleada
 - 2 torres construibles y 4 mejoras en la tienda
 - Eliges 1 de 3 mejoras al azar cada 5 oleadas
@@ -35,7 +36,7 @@ Requiere internet: Three.js y las fuentes se cargan desde un CDN. No hay nada qu
 | Comprar | Pararse en una casilla (paga más rápido mientras más tiempo te quedes) | Igual |
 | Pausar, reiniciar o cambiar idioma | P o Esc | Botón de pausa |
 
-Las monedas que queden en el suelo se recogen al terminar la oleada. Si te toca un esqueleto, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 3 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
+Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpean, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 3 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
 
 ## Estructura del proyecto
 
@@ -46,10 +47,12 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si te toca 
 | `js/scene.js` | Renderizador, cámara, luces y escenario |
 | `js/models.js` | Carga de modelos y animación de personajes |
 | `js/hero.js` | Movimiento, disparo y daño recibido |
-| `js/enemies.js` | Comportamiento y ciclo de vida de enemigos |
+| `js/enemies.js` | Movimiento, ataques y ciclo de vida de los enemigos |
+| `js/abilities.js` | Reglas especiales de los aventureros malditos |
+| `js/enemy-arrows.js` | Flechas de los enemigos |
 | `js/waves.js` | Qué aparece y cuándo |
 | `js/towers.js` | Construcción y puntería de torres |
-| `js/projectiles.js` | Flechas teledirigidas |
+| `js/projectiles.js` | Flechas teledirigidas del héroe y las torres |
 | `js/coins.js` | Monedas: caída, recolección y pagos |
 | `js/shop.js` | Casillas que venden mejoras |
 | `js/perks.js` | Mejoras que se eligen cada 5 oleadas |
