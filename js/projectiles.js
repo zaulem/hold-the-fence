@@ -1,33 +1,60 @@
-import { PROJECTILE } from './config.js';
+import * as THREE from 'three';
+import { PROJECTILE, SPLASH_SHARE } from './config.js';
 import { createProp } from './models.js';
 
 const ARROW_SCALE = 1.25;
 const HIT_HEIGHT = 0.9;
+const HEAVY_SCALE = 2.2;
+const ORB_GEOMETRY = new THREE.IcosahedronGeometry(0.24, 1);
+const ORB_MATERIAL = new THREE.MeshBasicMaterial({ color: '#7be0a0' });
 
-/** Homing arrows shot by the hero and the towers. */
+/** How each kind of projectile looks. */
+const MESH_FACTORIES = {
+  arrow: () => createArrow(ARROW_SCALE),
+  heavy: () => createArrow(HEAVY_SCALE),
+  orb: () => new THREE.Mesh(ORB_GEOMETRY, ORB_MATERIAL),
+};
+
+function createArrow(scale) {
+  const mesh = createProp('arrow');
+  mesh.scale.setScalar(scale);
+  return mesh;
+}
+
+/** Homing projectiles shot by the hero and the towers. */
 export class ProjectileManager {
   constructor(game) {
     this.game = game;
     this.arrows = [];
-    this.pool = [];
+    this.pools = Object.fromEntries(Object.keys(MESH_FACTORIES).map((kind) => [kind, []]));
   }
 
   /**
-   * @param {{ x: number, y: number, z: number, target: Object, damage: number,
-   *   bounces?: number, slow?: number, isCritical?: boolean }} shot
+   * @param {Object} shot
+   * @param {number} shot.x
+   * @param {number} shot.y
+   * @param {number} shot.z
+   * @param {Object} shot.target Enemy to follow.
+   * @param {number} shot.damage
+   * @param {'arrow' | 'heavy' | 'orb'} [shot.kind]
+   * @param {number} [shot.bounces] Extra enemies it jumps to.
+   * @param {number} [shot.slow] Share of speed the target loses.
+   * @param {number} [shot.splashRadius]
+   * @param {boolean} [shot.isCritical]
+   * @param {boolean} [shot.ignoresArmor]
+   * @param {boolean} [shot.isFromTower]
    */
-  fire({ x, y, z, target, damage, bounces = 0, slow = 0, isCritical = false }) {
-    const mesh = this.pool.pop() ?? this.createMesh();
+  fire({ x, y, z, target, kind = 'arrow', bounces = 0, ...effects }) {
+    const mesh = this.pools[kind].pop() ?? this.createMesh(kind);
     mesh.position.set(x, y, z);
     mesh.visible = true;
-    const arrow = { mesh, damage, slow, isCritical, bouncesLeft: bounces, hitEnemies: new Set() };
+    const arrow = { ...effects, kind, mesh, bouncesLeft: bounces, hitEnemies: new Set() };
     this.aimAt(arrow, target);
     this.arrows.push(arrow);
   }
 
-  createMesh() {
-    const mesh = createProp('arrow');
-    mesh.scale.setScalar(ARROW_SCALE);
+  createMesh(kind) {
+    const mesh = MESH_FACTORIES[kind]();
     this.game.stage.scene.add(mesh);
     return mesh;
   }
@@ -35,7 +62,7 @@ export class ProjectileManager {
   /** Books the damage on the target so others do not waste arrows on it. */
   aimAt(arrow, target) {
     arrow.target = target;
-    arrow.bookedDamage = this.game.enemies.getDamageAfterArmor(target, arrow.damage);
+    arrow.bookedDamage = this.game.enemies.getDamageAfterArmor(target, arrow.damage, arrow.ignoresArmor);
     target.incomingDamage += arrow.bookedDamage;
   }
 
@@ -61,10 +88,16 @@ export class ProjectileManager {
       target.incomingDamage -= arrow.bookedDamage;
       arrow.hitEnemies.add(target);
       this.game.enemies.hit(target, arrow.bookedDamage, arrow);
+      if (arrow.splashRadius > 0) this.explode(arrow, target);
       if (arrow.bouncesLeft <= 0) return this.remove(arrow);
       arrow.bouncesLeft -= 1;
       return this.retargetOrRemove(arrow);
     });
+  }
+
+  explode({ splashRadius, damage, isFromTower }, target) {
+    this.game.particles.burst(target.x, 0.8, target.z, 'heal', 10);
+    this.game.enemies.splash(target, splashRadius, damage * SPLASH_SHARE, { isFromTower });
   }
 
   retargetOrRemove(arrow) {
@@ -78,7 +111,7 @@ export class ProjectileManager {
   /** Always returns false so it can end a filter() callback. */
   remove(arrow) {
     arrow.mesh.visible = false;
-    this.pool.push(arrow.mesh);
+    this.pools[arrow.kind].push(arrow.mesh);
     return false;
   }
 

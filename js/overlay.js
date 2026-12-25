@@ -6,6 +6,9 @@ const DAMAGE_SECONDS = 0.8;
 const MERGE_SECONDS = 0.3;
 const DAMAGE_RISE_PIXELS = 34;
 const DAMAGE_SPREAD_PIXELS = 34;
+const TEXT_SECONDS = 2;
+const TEXT_RISE_PIXELS = 26;
+const SCREEN_MARGIN = 8;
 const GATE_SHAKE_SECONDS = 0.25;
 const GATE_LABEL_HEIGHT = 1.7;
 const HERO_LABEL_HEIGHT = 2.35;
@@ -31,6 +34,7 @@ export class WorldOverlay {
     this.damageLayer = getElement('damage-layer');
     this.damageNumbers = [];
     this.nodePool = [];
+    this.floatingTexts = [];
     this.shakeTime = 0;
     this.position = new THREE.Vector3();
   }
@@ -43,13 +47,15 @@ export class WorldOverlay {
     this.shakeTime = GATE_SHAKE_SECONDS;
   }
 
-  showDamage(enemy, amount, isCritical) {
-    let number = this.damageNumbers.find((item) => item.enemy === enemy && item.age < MERGE_SECONDS);
+  showDamage(enemy, amount, { isCritical, isFromTower }) {
+    let number = this.damageNumbers.find((item) => (
+      item.enemy === enemy && item.isFromTower === isFromTower && item.age < MERGE_SECONDS
+    ));
     if (!number) {
       const node = this.nodePool.pop() ?? document.createElement('b');
-      node.className = 'damage-number';
+      node.className = isFromTower ? 'damage-number from-tower' : 'damage-number';
       this.damageLayer.append(node);
-      number = { enemy, node, total: 0, offsetX: (Math.random() - 0.5) * DAMAGE_SPREAD_PIXELS };
+      number = { enemy, node, isFromTower, total: 0, offsetX: (Math.random() - 0.5) * DAMAGE_SPREAD_PIXELS };
       this.damageNumbers.push(number);
     }
     number.total += amount;
@@ -58,7 +64,31 @@ export class WorldOverlay {
     if (isCritical) number.node.classList.add('critical');
   }
 
+  /** Short message over a 3D position, such as a tower that was just upgraded. */
+  showText(x, y, z, text, className = '') {
+    const node = document.createElement('b');
+    node.className = `floating-text ${className}`;
+    node.textContent = text;
+    this.damageLayer.append(node);
+    this.floatingTexts.push({ x, y, z, node, age: 0, halfWidth: node.offsetWidth / 2 });
+  }
+
+  updateTexts(deltaSeconds) {
+    this.floatingTexts = this.floatingTexts.filter((item) => {
+      item.age += deltaSeconds;
+      if (item.age > TEXT_SECONDS) {
+        item.node.remove();
+        return false;
+      }
+      const rise = -(item.age / TEXT_SECONDS) * TEXT_RISE_PIXELS;
+      this.place(item.node, item.x, item.y, item.z, 0, rise, item.halfWidth + SCREEN_MARGIN);
+      item.node.style.opacity = Math.min(1, (TEXT_SECONDS - item.age) * 3);
+      return true;
+    });
+  }
+
   update(deltaSeconds) {
+    this.updateTexts(deltaSeconds);
     this.updateGate(deltaSeconds);
     this.updateHero();
     this.updateDamage(deltaSeconds);
@@ -100,16 +130,21 @@ export class WorldOverlay {
     });
   }
 
-  /** Moves an HTML element over a 3D position, plus an offset in pixels. */
-  place(element, x, y, z, offsetX = 0, offsetY = 0) {
+  /**
+   * Moves an HTML element over a 3D position, plus an offset in pixels.
+   * `margin` keeps its center that far from the sides, so long texts are not cut.
+   */
+  place(element, x, y, z, offsetX = 0, offsetY = 0, margin = null) {
     const { x: screenX, y: screenY } = this.position.set(x, y, z).project(this.game.stage.camera);
-    const left = ((screenX + 1) / 2) * window.innerWidth + offsetX;
+    let left = ((screenX + 1) / 2) * window.innerWidth + offsetX;
+    if (margin !== null) left = THREE.MathUtils.clamp(left, margin, window.innerWidth - margin);
     const top = ((1 - screenY) / 2) * window.innerHeight + offsetY;
     element.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`;
   }
 
   clear() {
-    this.damageNumbers.forEach(({ node }) => node.remove());
+    [...this.damageNumbers, ...this.floatingTexts].forEach(({ node }) => node.remove());
     this.damageNumbers = [];
+    this.floatingTexts = [];
   }
 }

@@ -21,10 +21,10 @@ export const ENEMY_PATH = Object.freeze([
 
 export const GATE = Object.freeze({
   HEALTH: 30,
-  /** A repair heals this share of the full health, but never less than the minimum. */
+  HEALTH_PER_LEVEL: 10,
+  /** Each level also repairs this share of the full health, but never less than the minimum. */
   REPAIR_SHARE: 0.4,
   REPAIR_MINIMUM: 18,
-  REPAIR_MAX_BONUS: 4,
 });
 
 export const HERO = Object.freeze({
@@ -35,7 +35,7 @@ export const HERO = Object.freeze({
   RANGE: 7,
   DAMAGE: 1,
   SHOTS_PER_SECOND: 2.2,
-  PICKUP_RADIUS: 1.5,
+  PICKUP_RADIUS: 2.2,
   STUN_SECONDS: 0.5,
   MAX_HEALTH: 100,
   /** Lives never come back during a run; health does, after each wave. */
@@ -50,12 +50,23 @@ export const HERO = Object.freeze({
 
 export const TOWER = Object.freeze({
   RANGE: 8.5,
-  DAMAGE: 1.1,
-  DAMAGE_PER_LEVEL: 0.85,
+  DAMAGE: 2,
+  /** Multiplies the damage of every level, because enemy health also grows by a percentage. */
+  DAMAGE_GROWTH: 1.35,
   SHOTS_PER_SECOND: 1.1,
-  SPEED_PER_LEVEL: 0.2,
+  SPEED_PER_LEVEL: 0.05,
+  MAX_LEVEL_SPEED: 1.6,
+  SPECIALIZATION_LEVEL: 5,
   POSITIONS: Object.freeze({ towerLeft: [-3.4, 1.2], towerRight: [3.4, 1.2] }),
 });
+
+/** Choices at TOWER.SPECIALIZATION_LEVEL. `damage` and `speed` multiply the base values. */
+export const TOWER_SPECIALIZATIONS = Object.freeze({
+  heavy:  { damage: 2.4, speed: 0.55, ignoresArmor: true, splashRadius: 0 },
+  arcane: { damage: 0.75, speed: 0.8, ignoresArmor: false, splashRadius: 2.2 },
+});
+/** Share of the damage that a splash deals to everyone except the main target. */
+export const SPLASH_SHARE = 0.6;
 
 /**
  * `damage` is dealt to the gate and `heroDamage` to the hero.
@@ -71,8 +82,8 @@ export const ENEMY_TYPES = Object.freeze({
   ranger:     { health: 5,   speed: 1.3,  damage: 1, heroDamage: 15, coins: 6,  score: 45,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
   cursedMage: { health: 7,   speed: 1.1,  damage: 2, heroDamage: 15, coins: 6,  score: 50,  armor: 0,   scale: 0.86, radius: 0.5, isCursed: true },
   clone:      { health: 9,   speed: 3.2,  damage: 2, heroDamage: 25, coins: 8,  score: 60,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
-  boneKing:   { health: 60,  speed: 0.75, damage: 8, heroDamage: 50, coins: 40, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true },
-  knight:     { health: 75,  speed: 0.7,  damage: 9, heroDamage: 50, coins: 50, score: 300, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true, isCursed: true },
+  boneKing:   { health: 60,  speed: 0.75, damage: 8, heroDamage: 50, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true },
+  knight:     { health: 75,  speed: 0.7,  damage: 9, heroDamage: 50, score: 300, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true, isCursed: true },
 });
 
 /** Giants are normal enemies with these multipliers. */
@@ -102,7 +113,10 @@ export const ENEMY_ARROW = Object.freeze({ SPEED: 9, HIT_RADIUS: 0.55, LIFETIME:
 
 export const ENEMY = Object.freeze({
   MAX_ON_SCREEN: 25,
+  /** Health multiplier per wave, and the stronger one used after LATE_WAVE. */
   HEALTH_GROWTH: 1.13,
+  LATE_HEALTH_GROWTH: 1.17,
+  LATE_WAVE: 12,
   ARMOR_GROWTH: 0.12,
   /** Armor never blocks more than this share of a hit, so no build is useless. */
   MAX_ARMOR_SHARE: 0.7,
@@ -133,14 +147,20 @@ export const SPAWN_PLAN = Object.freeze({
 
 /** Bosses of waves 10, 20 and 30. Later boss waves repeat the last group. */
 export const BOSS_PLAN = Object.freeze([['boneKing'], ['knight'], ['boneKing', 'knight']]);
+/** Coins for the whole boss group of waves 10, 20 and 30, and the raise for each later one. */
+export const BOSS_REWARDS = Object.freeze([250, 400, 600]);
+export const BOSS_REWARD_STEP = 200;
 
 export const WAVE = Object.freeze({
   FIRST_DELAY: 2,
   PAUSE: 4,
+  /** Extra time to spend the reward. */
+  PAUSE_AFTER_BOSS: 10,
   SCORE_BONUS: 50,
   PERK_EVERY: 5,
   /** Time to read "wave cleared" before the upgrade dialog opens. */
   PERK_DELAY: 1.5,
+  PERK_DELAY_AFTER_BOSS: 3.5,
   BOSS_EVERY: 10,
   MIN_SPAWN_INTERVAL: 0.38,
   BASE_SPAWN_INTERVAL: 1.1,
@@ -149,12 +169,12 @@ export const WAVE = Object.freeze({
 
 /** Shop pads. `growth` multiplies the price after each purchase. */
 export const SHOP_PADS = Object.freeze([
-  { id: 'towerLeft',  x: -3.45, z: 3.5, cost: 20, growth: 1.75, maxLevel: 5 },
-  { id: 'towerRight', x: 3.45,  z: 3.5, cost: 20, growth: 1.75, maxLevel: 5 },
+  { id: 'towerLeft',  x: -3.45, z: 3.5, cost: 20, growth: 1.35, maxLevel: Infinity },
+  { id: 'towerRight', x: 3.45,  z: 3.5, cost: 20, growth: 1.35, maxLevel: Infinity },
   { id: 'damage',     x: -3.45, z: 6.7, cost: 12, growth: 1.55, maxLevel: 12 },
   { id: 'fireRate',   x: -1.15, z: 6.7, cost: 12, growth: 1.6,  maxLevel: 8 },
-  { id: 'magnet',     x: 1.15,  z: 6.7, cost: 18, growth: 1.8,  maxLevel: 5 },
-  { id: 'repair',     x: 3.45,  z: 6.7, cost: 10, growth: 1.18, maxLevel: Infinity },
+  { id: 'range',      x: 1.15,  z: 6.7, cost: 18, growth: 1.5,  maxLevel: 5 },
+  { id: 'gate',       x: 3.45,  z: 6.7, cost: 10, growth: 1.3,  maxLevel: Infinity },
 ]);
 
 export const SHOP = Object.freeze({
@@ -166,7 +186,8 @@ export const SHOP = Object.freeze({
   PAY_ACCELERATION: 60,
   DAMAGE_PER_LEVEL: 0.5,
   FIRE_RATE_PER_LEVEL: 0.28,
-  MAGNET_RADIUS_PER_LEVEL: 0.9,
+  /** Added to the range of the hero and of both towers. */
+  RANGE_PER_LEVEL: 1,
 });
 
 /** Upgrades offered every WAVE.PERK_EVERY waves. */
@@ -187,6 +208,10 @@ export const PROJECTILE = Object.freeze({ SPEED: 19, BOUNCE_RADIUS: 3 });
 export const COIN = Object.freeze({
   /** More coins than this per drop are merged into higher-value ones. */
   MAX_MESHES_PER_DROP: 5,
+  BOSS_MESHES: 32,
+  BOSS_SPREAD: 3,
+  /** Lets the player see the boss reward on the ground before it flies away. */
+  BOSS_COLLECT_DELAY: 1.6,
   FLY_SPEED: 15,
   LAND_SECONDS: 0.4,
 });

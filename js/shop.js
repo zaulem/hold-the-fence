@@ -11,6 +11,8 @@ const COLORS = { background: '#2b2233', progress: '#a8323a', complete: '#3f6b3a'
 export class Shop {
   constructor(game) {
     this.game = game;
+    /** Pad under the hero, or null. */
+    this.activePad = null;
     this.pads = SHOP_PADS.map((config) => ({ ...config, level: 0, paid: 0, standTime: 0, payCredit: 0, ...this.createTile(config) }));
     onLanguageChange(() => this.drawAll());
     // The canvas text needs the web font, which may arrive after the first draw.
@@ -41,17 +43,60 @@ export class Shop {
   }
 
   canBuy(pad) {
-    if (pad.level >= pad.maxLevel || this.game.hero.coins <= 0) return false;
-    return pad.id !== 'repair' || this.game.gate.health < this.game.gate.maxHealth;
+    return pad.level < pad.maxLevel && this.game.hero.coins > 0;
+  }
+
+  /** What the next level of a pad changes, as numbers ready to be shown. */
+  getChanges({ id, level }) {
+    const { gate, hero, towers } = this.game;
+    const next = level + 1;
+    const compare = (label, from, to, decimals = 1) => ({
+      label, from: from === null ? null : from.toFixed(decimals), to: to.toFixed(decimals),
+    });
+    switch (id) {
+      case 'damage':
+        return [compare('damage', hero.getDamage(level), hero.getDamage(next))];
+      case 'fireRate':
+        return [compare('fireRate', hero.getShotsPerSecond(level), hero.getShotsPerSecond(next))];
+      case 'range':
+        return [
+          compare('heroRange', hero.getRange(level), hero.getRange(next)),
+          compare('towerRange', towers.getRange(level), towers.getRange(next)),
+        ];
+      case 'gate':
+        return [compare('gateHealth', gate.maxHealth, gate.maxHealth + GATE.HEALTH_PER_LEVEL, 0)];
+      default: {
+        const tower = towers.find(id);
+        const current = level > 0 ? towers.getStats(tower, level) : { damage: null, shotsPerSecond: null };
+        const upgraded = towers.getStats(tower, next);
+        return [
+          compare('damage', current.damage, upgraded.damage),
+          compare('fireRate', current.shotsPerSecond, upgraded.shotsPerSecond, 2),
+        ];
+      }
+    }
+  }
+
+  /** Name of a pad. Towers take the name of their specialization. */
+  getLabelKey({ id }) {
+    const specialization = this.game.towers.find(id)?.specialization;
+    return specialization ? `pads.${specialization}` : `pads.${id}`;
+  }
+
+  getDescriptionKey({ id }) {
+    const tower = this.game.towers.find(id);
+    return tower ? `tiles.${tower.specialization ?? 'tower'}` : `tiles.${id}`;
   }
 
   update(deltaSeconds) {
     const { hero } = this.game;
     const halfSize = SHOP.PAD_SIZE / 2;
+    this.activePad = null;
     for (const pad of this.pads) {
       const isStanding = !hero.isDown && Math.abs(hero.x - pad.x) < halfSize && Math.abs(hero.z - pad.z) < halfSize;
       pad.standTime = isStanding ? pad.standTime + deltaSeconds : 0;
       pad.mesh.scale.setScalar(isStanding ? 1.06 : 1);
+      if (isStanding) this.activePad = pad;
       this.pay(pad, deltaSeconds);
     }
   }
@@ -82,20 +127,21 @@ export class Shop {
 
   completePurchase(pad) {
     const { gate, particles, towers } = this.game;
+    const [mainChange] = this.getChanges(pad);
     pad.paid = 0;
     pad.level += 1;
     // Gives time to step off before paying for the next level.
     pad.standTime = -SHOP.STAND_SECONDS;
     pad.payCredit = 0;
-    if (pad.id === 'repair') {
-      gate.maxHealth += GATE.REPAIR_MAX_BONUS;
+    if (pad.id === 'gate') {
+      gate.maxHealth += GATE.HEALTH_PER_LEVEL;
       this.game.healGate(Math.max(GATE.REPAIR_MINIMUM, gate.maxHealth * GATE.REPAIR_SHARE));
     } else if (pad.id.startsWith('tower')) {
       towers.setLevel(pad.id, pad.level);
     }
     particles.burst(pad.x, 0.5, pad.z, 'gold', 14);
     playSound('upgrade');
-    this.game.onPurchase();
+    this.game.onPurchase(pad, mainChange);
   }
 
   drawAll() {
@@ -128,7 +174,7 @@ export class Shop {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.border;
     ctx.font = `900 50px ${FONT}`;
-    ctx.fillText(translate(`pads.${pad.id}`), center, 78);
+    ctx.fillText(translate(this.getLabelKey(pad)), center, 78);
     if (isMaxed) {
       ctx.font = `900 64px ${FONT}`;
       ctx.fillText(translate('max'), center, 160);
@@ -149,6 +195,7 @@ export class Shop {
   }
 
   reset() {
+    this.activePad = null;
     this.pads.forEach((pad) => Object.assign(pad, { level: 0, paid: 0, standTime: 0, payCredit: 0 }));
     this.drawAll();
   }

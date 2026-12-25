@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COIN, WORLD } from './config.js';
+import { COIN, HERO, WORLD } from './config.js';
 import { playSound } from './audio.js';
 
 const GEOMETRY = new THREE.CylinderGeometry(0.21, 0.21, 0.09, 12);
@@ -13,6 +13,8 @@ export class CoinManager {
     this.game = game;
     this.coins = [];
     this.payments = [];
+    this.isCollectingAll = false;
+    this.collectDelay = 0;
   }
 
   createMesh(x, y, z) {
@@ -23,13 +25,13 @@ export class CoinManager {
     return mesh;
   }
 
-  drop(x, z, amount) {
-    const meshCount = Math.min(amount, COIN.MAX_MESHES_PER_DROP);
+  drop(x, z, amount, { maxMeshes = COIN.MAX_MESHES_PER_DROP, spread = 1 } = {}) {
+    const meshCount = Math.min(amount, maxMeshes);
     for (let i = 0; i < meshCount; i += 1) {
       // Splits the amount evenly; the first coins carry the remainder.
       const value = Math.floor(amount / meshCount) + (i < amount % meshCount ? 1 : 0);
       const angle = Math.random() * Math.PI * 2;
-      const distance = 0.3 + Math.random() * 0.8;
+      const distance = (0.3 + Math.random() * 0.8) * spread;
       this.coins.push({
         mesh: this.createMesh(x, 0.6, z),
         value,
@@ -42,7 +44,16 @@ export class CoinManager {
   }
 
   /** End of wave: whatever is still on the ground flies to the hero. */
-  collectAll() {
+  collectAll(delay = 0) {
+    this.collectDelay = delay;
+    this.isCollectingAll = true;
+  }
+
+  updateCollectAll(deltaSeconds) {
+    if (!this.isCollectingAll) return;
+    this.collectDelay -= deltaSeconds;
+    if (this.collectDelay > 0) return;
+    this.isCollectingAll = false;
     this.coins.forEach((coin) => { coin.isCollected = true; });
   }
 
@@ -52,6 +63,7 @@ export class CoinManager {
   }
 
   update(deltaSeconds) {
+    this.updateCollectAll(deltaSeconds);
     this.coins = this.coins.filter((coin) => this.updateCoin(coin, deltaSeconds));
     this.payments = this.payments.filter((payment) => this.updatePayment(payment, deltaSeconds));
   }
@@ -72,7 +84,7 @@ export class CoinManager {
       position.z += (coin.landZ - position.z) * blend;
       position.y = 0.28 + Math.sin(landing * Math.PI) * 1.1;
       rotation.z += deltaSeconds * 3;
-      coin.isCollected = landing === 1 && distance < hero.pickupRadius;
+      coin.isCollected = landing === 1 && distance < HERO.PICKUP_RADIUS;
       return true;
     }
 
@@ -108,5 +120,6 @@ export class CoinManager {
     [...this.coins, ...this.payments].forEach(({ mesh }) => this.game.stage.scene.remove(mesh));
     this.coins = [];
     this.payments = [];
+    this.isCollectingAll = false;
   }
 }

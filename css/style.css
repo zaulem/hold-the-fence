@@ -116,6 +116,10 @@ html, body {
 
 .damage-number { font-size: 19px; font-weight: 900; color: #fff; text-shadow: 0 0 3px var(--color-ink), 0 2px 0 var(--color-ink); }
 .damage-number.critical { font-size: 30px; color: var(--color-gold); }
+.damage-number.from-tower { color: #8fd0ff; }
+
+.floating-text { position: fixed; top: 0; left: 0; pointer-events: none; white-space: nowrap; font-size: 20px; font-weight: 900; text-shadow: var(--shadow-text); }
+.floating-text.reward { font-size: 46px; color: var(--color-gold); }
 
 #damage-flash { position: fixed; inset: 0; opacity: 0; pointer-events: none; box-shadow: inset 0 0 90px 20px #d3211c; }
 
@@ -141,6 +145,14 @@ html, body {
 #notice strong { display: block; color: var(--color-gold); font-weight: 900; }
 #notice strong:empty { display: none; }
 
+#tile-card { width: min(100%, 340px); padding: 10px 16px; border-radius: 10px; background: #2b2233e6; font-size: 15px; }
+#tile-title { display: block; color: var(--color-gold); font-size: 18px; font-weight: 900; }
+#tile-changes { margin: 6px 0 0; }
+#tile-changes div { display: flex; justify-content: space-between; gap: 12px; }
+#tile-changes dd { margin: 0; font-weight: 900; color: #a9ec8a; }
+/* The tile card answers what the player is doing right now, so it goes first. */
+.on-tile #notice { display: none; }
+
 #banner { opacity: 0; transition: opacity .25s; text-align: center; font: 800 44px/1 var(--font-title); text-shadow: 0 3px 0 var(--color-ink); }
 #banner.visible { opacity: 1; }
 
@@ -156,7 +168,7 @@ html, body {
   text-shadow: 0 3px 0 var(--color-ink);
 }
 /* Other messages wait, so they do not cover the hearts. */
-.hero-down #notice, .hero-down #banner { visibility: hidden; }
+.hero-down #notice, .hero-down #banner, .hero-down #tile-card { visibility: hidden; }
 #life-lost-hearts { display: flex; gap: 10px; margin-bottom: 6px; }
 #life-lost-text { font: 800 44px/1 var(--font-title); }
 #respawn { font-size: 22px; font-weight: 900; }
@@ -201,6 +213,7 @@ html, body {
 #panel h2 { margin: 0 0 8px; font: 800 24px/1 var(--font-title); }
 #panel dl, #panel ul { margin: 0; padding: 0; list-style: none; }
 #panel dl { margin-bottom: 16px; }
+#panel-towers:empty { display: none; }
 #panel dl div, #panel li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 15px; }
 #panel dd { margin: 0; }
 #panel dd, #panel li b { color: var(--color-gold); font-weight: 900; white-space: nowrap; }

@@ -12,7 +12,8 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 - 9 tipos de enemigos con reglas propias: arqueros que disparan sobre la cerca, magos que curan, un clon que te persigue y más
 - Versiones gigantes de los enemigos comunes desde la oleada 18
 - 3 vidas y una barra de salud que se llena al terminar cada oleada
-- 2 torres construibles y 4 mejoras en la tienda
+- 2 torres sin límite de nivel y con 2 especialidades: ballesta pesada o torre arcana
+- 4 casillas más en la tienda: daño, rapidez, alcance y puerta
 - Eliges 1 de 3 mejoras al azar cada 5 oleadas
 - Récord guardado en el dispositivo
 - Inglés y español
@@ -51,8 +52,9 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpe
 | `js/abilities.js` | Reglas especiales de los aventureros malditos |
 | `js/enemy-arrows.js` | Flechas de los enemigos |
 | `js/waves.js` | Qué aparece y cuándo |
-| `js/towers.js` | Construcción y puntería de torres |
-| `js/projectiles.js` | Flechas teledirigidas del héroe y las torres |
+| `js/towers.js` | Niveles, especialidades y puntería de las torres |
+| `js/range-indicator.js` | Círculos que muestran el alcance en el suelo |
+| `js/projectiles.js` | Proyectiles teledirigidos del héroe y las torres |
 | `js/coins.js` | Monedas: caída, recolección y pagos |
 | `js/shop.js` | Casillas que venden mejoras |
 | `js/perks.js` | Mejoras que se eligen cada 5 oleadas |

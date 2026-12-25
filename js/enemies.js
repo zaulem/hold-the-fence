@@ -25,6 +25,12 @@ const CURSED_CLIPS = { spawn: 'Spawn_Ground', walk: 'Walking_A', death: 'Death_A
 
 const getClips = ({ stats }) => (stats.isCursed ? CURSED_CLIPS : SKELETON_CLIPS);
 
+function getHealthMultiplier(wave) {
+  const lateWaves = Math.max(0, wave - ENEMY.LATE_WAVE);
+  const earlyWaves = wave - 1 - lateWaves;
+  return ENEMY.HEALTH_GROWTH ** earlyWaves * ENEMY.LATE_HEALTH_GROWTH ** lateWaves;
+}
+
 function getStats(type, isGiant) {
   const stats = ENEMY_TYPES[type];
   if (!isGiant) return stats;
@@ -77,7 +83,7 @@ export class EnemyManager {
   spawn(type, { x, z, waypoint }, isGiant = false) {
     const stats = getStats(type, isGiant);
     const { number: wave } = this.game.waves;
-    const health = stats.health * ENEMY.HEALTH_GROWTH ** (wave - 1);
+    const health = stats.health * getHealthMultiplier(wave);
     const wavesSinceDebut = Math.max(0, wave - (SPAWN_PLAN[type]?.first ?? wave));
     const enemy = {
       type,
@@ -139,13 +145,14 @@ export class EnemyManager {
     return nearest;
   }
 
-  getDamageAfterArmor(enemy, damage) {
+  getDamageAfterArmor(enemy, damage, ignoresArmor = false) {
+    if (ignoresArmor) return damage;
     return Math.max(damage - enemy.armor, damage * (1 - ENEMY.MAX_ARMOR_SHARE));
   }
 
-  hit(enemy, damage, { slow = 0, isCritical = false } = {}) {
+  hit(enemy, damage, { slow = 0, isCritical = false, isFromTower = false } = {}) {
     if (enemy.health <= 0) return;
-    this.game.overlay.showDamage(enemy, damage, isCritical);
+    this.game.overlay.showDamage(enemy, damage, { isCritical, isFromTower });
     enemy.health -= damage;
     enemy.flashTime = HIT_FLASH_SECONDS;
     if (slow > 0) {
@@ -158,6 +165,16 @@ export class EnemyManager {
     enemy.health = 0;
     if (enemy.type === 'mage') this.startSummoning(enemy);
     else this.kill(enemy);
+  }
+
+  /** Hurts everyone around a point except the enemy that already took the full hit. */
+  splash(center, radius, damage, options) {
+    for (const enemy of [...this.alive]) {
+      const isInside = Math.hypot(enemy.x - center.x, enemy.z - center.z) < radius;
+      if (enemy !== center && enemy.state !== 'summoning' && isInside) {
+        this.hit(enemy, this.getDamageAfterArmor(enemy, damage), options);
+      }
+    }
   }
 
   startSummoning(enemy) {

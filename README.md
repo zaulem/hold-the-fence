@@ -12,7 +12,8 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 - 9 enemy types with their own rules: archers that shoot over the fence, mages that heal, a clone that hunts you and more
 - Giant versions of the common enemies from wave 18
 - 3 lives and a health bar that refills after every wave
-- 2 buildable towers and 4 shop upgrades
+- 2 buildable towers with no level cap and 2 specializations: heavy ballista or arcane tower
+- 4 more shop tiles: damage, speed, range and gate
 - Pick 1 of 3 random perks every 5 waves
 - Best score saved on the device
 - English and Spanish
@@ -51,8 +52,9 @@ Coins left on the ground are collected when the wave ends. Being hit costs healt
 | `js/abilities.js` | Special rules of the cursed adventurers |
 | `js/enemy-arrows.js` | Arrows shot by enemies |
 | `js/waves.js` | What spawns and when |
-| `js/towers.js` | Tower building and targeting |
-| `js/projectiles.js` | Homing arrows of the hero and the towers |
+| `js/towers.js` | Tower levels, specializations and targeting |
+| `js/range-indicator.js` | Circles that show the range on the ground |
+| `js/projectiles.js` | Homing projectiles of the hero and the towers |
 | `js/coins.js` | Coin drops, pickup and payments |
 | `js/shop.js` | Floor tiles that sell upgrades |
 | `js/perks.js` | Perks picked every 5 waves |

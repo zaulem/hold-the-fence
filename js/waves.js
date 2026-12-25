@@ -1,4 +1,4 @@
-import { BOSS_PLAN, ENEMY_TYPES, GIANT, SPAWN_PLAN, WAVE } from './config.js';
+import { BOSS_PLAN, BOSS_REWARD_STEP, BOSS_REWARDS, ENEMY_TYPES, GIANT, SPAWN_PLAN, WAVE } from './config.js';
 
 /** How many spawns of each kind a wave has. A swarm counts as one spawn. */
 export function getWaveComposition(wave) {
@@ -12,6 +12,14 @@ export function getBosses(wave) {
   if (wave === 0 || wave % WAVE.BOSS_EVERY !== 0) return [];
   const index = Math.min(wave / WAVE.BOSS_EVERY, BOSS_PLAN.length) - 1;
   return BOSS_PLAN[index];
+}
+
+/** Coins that each boss of the wave drops. */
+export function getBossReward(wave) {
+  const index = wave / WAVE.BOSS_EVERY - 1;
+  const extraGroups = Math.max(0, index - (BOSS_REWARDS.length - 1));
+  const groupReward = BOSS_REWARDS[Math.min(index, BOSS_REWARDS.length - 1)] + extraGroups * BOSS_REWARD_STEP;
+  return Math.round(groupReward / getBosses(wave).length);
 }
 
 const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
@@ -83,7 +91,7 @@ export class WaveManager {
       this.spawnCooldown = Math.max(WAVE.MIN_SPAWN_INTERVAL, interval);
     } else if (enemies.alive.length === 0) {
       this.isRunning = false;
-      this.pauseTime = WAVE.PAUSE;
+      this.pauseTime = this.bosses.length > 0 ? WAVE.PAUSE_AFTER_BOSS : WAVE.PAUSE;
       this.game.onWaveCleared();
     }
   }

@@ -43,6 +43,8 @@ export class UserInterface {
     this.lifeLost = getElement('life-lost');
     this.bigHearts = Array.from({ length: HERO.LIVES }, createBigHeart);
     getElement('life-lost-hearts').replaceChildren(...this.bigHearts);
+    this.tileCard = getElement('tile-card');
+    this.tileCardKey = '';
     this.pauseActions = getElement('pause-actions');
     this.restartConfirm = getElement('restart-confirm');
     this.wavePips = Array.from({ length: WAVE.PERK_EVERY }, () => document.createElement('i'));
@@ -68,6 +70,7 @@ export class UserInterface {
       button.setAttribute('aria-pressed', String(button.dataset.language === getLanguage()));
     }
     getElement('panel-hero-title').textContent = translate('heroPanel');
+    getElement('panel-tower-title').textContent = translate('towerPanel');
     getElement('panel-perk-title').textContent = translate('perkPanel');
     getElement('resume-button').textContent = translate('resume');
     getElement('restart-button').textContent = translate('restart');
@@ -237,15 +240,17 @@ export class UserInterface {
 
   updatePanel(build) {
     this.lastBuild = build;
-    const { damage, shotsPerSecond, arrowsPerShot, perkLevels } = build;
-    const stats = [
-      ['statDamage', damage.toFixed(1)], ['statFireRate', shotsPerSecond.toFixed(1)], ['statArrows', arrowsPerShot],
-    ];
-    getElement('panel-stats').replaceChildren(...stats.map(([key, value]) => {
-      const row = document.createElement('div');
-      row.append(createElement('dt', '', translate(key)), createElement('dd', '', value));
-      return row;
-    }));
+    const { damage, shotsPerSecond, arrowsPerShot, towers, perkLevels } = build;
+    this.renderStats('panel-stats', [
+      [translate('statDamage'), damage.toFixed(1)],
+      [translate('statFireRate'), shotsPerSecond.toFixed(1)],
+      [translate('statArrows'), arrowsPerShot],
+    ]);
+    getElement('panel-tower-title').hidden = towers.length === 0;
+    this.renderStats('panel-towers', towers.map((tower) => [
+      `${translate(tower.nameKey)} · ${translate('levelShort', { level: tower.level })}`,
+      translate('towerSummary', { damage: tower.damage.toFixed(1), rate: tower.shotsPerSecond.toFixed(1) }),
+    ]));
     const perks = Object.entries(perkLevels).map(([id, level]) => {
       const row = document.createElement('li');
       row.append(
@@ -256,6 +261,14 @@ export class UserInterface {
     });
     if (perks.length === 0) perks.push(createElement('li', 'empty', translate('noPerks')));
     getElement('panel-perks').replaceChildren(...perks);
+  }
+
+  renderStats(listId, rows) {
+    getElement(listId).replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement('div');
+      row.append(createElement('dt', '', label), createElement('dd', '', value));
+      return row;
+    }));
   }
 
   /* ---------- Messages ---------- */
@@ -281,19 +294,18 @@ export class UserInterface {
     getElement('damage-flash').animate([{ opacity: 0.9 }, { opacity: 0 }], DAMAGE_FLASH_MILLISECONDS);
   }
 
-  /** Shows the perk cards and calls onChoose with the selected id. */
-  choosePerk(wave, perks, onChoose) {
-    getElement('perk-title').textContent = translate('perkTitle', { wave });
-    getElement('perk-subtitle').textContent = translate('choosePerk');
-    const cards = perks.map(({ id, nextLevel }) => {
-      const isNew = nextLevel === 1;
+  /**
+   * Shows a dialog with one card per option and calls onChoose with the selected id.
+   * @param {{ title: string, subtitle: string, onChoose: (id: string) => void,
+   *   options: { id: string, name: string, tag: string, isNew: boolean, text: string }[] }} dialog
+   */
+  chooseCard({ title, subtitle, options, onChoose }) {
+    getElement('perk-title').textContent = title;
+    getElement('perk-subtitle').textContent = subtitle;
+    const cards = options.map(({ id, name, tag, isNew, text }) => {
       const card = createElement('button', 'perk-card', '');
       card.type = 'button';
-      card.append(
-        createElement('strong', '', translate(`perks.${id}.name`)),
-        createElement('em', isNew ? 'new' : '', isNew ? translate('newPerk') : translate('level', { level: nextLevel })),
-        createElement('span', '', translate(`perks.${id}.levels.${nextLevel - 1}`)),
-      );
+      card.append(createElement('strong', '', name), createElement('em', isNew ? 'new' : '', tag), createElement('span', '', text));
       card.addEventListener('click', () => {
         this.perkDialog.hidden = true;
         onChoose(id);
@@ -304,5 +316,27 @@ export class UserInterface {
     this.perkDialog.hidden = false;
     // Focus goes to the title, not to a card, so no option looks already chosen.
     getElement('perk-title').focus({ preventScroll: true });
+  }
+
+  /** Explains the tile under the hero. Pass null to hide it. */
+  updateTileCard(tile) {
+    this.tileCard.hidden = !tile;
+    this.body.classList.toggle('on-tile', Boolean(tile));
+    if (!tile) {
+      this.tileCardKey = '';
+      return;
+    }
+    // Runs every frame, so it only touches the page when something changed.
+    const key = JSON.stringify(tile) + getLanguage();
+    if (key === this.tileCardKey) return;
+    this.tileCardKey = key;
+    getElement('tile-title').textContent = tile.title;
+    getElement('tile-text').textContent = tile.text;
+    getElement('tile-changes').replaceChildren(...tile.changes.map(({ label, from, to }) => {
+      const row = document.createElement('div');
+      const value = from === null ? to : `${from} → ${to}`;
+      row.append(createElement('dt', '', translate(`changes.${label}`)), createElement('dd', '', value));
+      return row;
+    }));
   }
 }
