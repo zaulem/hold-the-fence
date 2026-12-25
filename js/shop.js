@@ -4,6 +4,7 @@ import { playSound } from './audio.js';
 import { onLanguageChange, translate } from './i18n.js';
 
 const TEXTURE_SIZE = 256;
+const MAX_NAME_WIDTH = 216;
 const FONT = '"Fira Sans", sans-serif';
 const COLORS = { background: '#2b2233', progress: '#a8323a', complete: '#3f6b3a', border: '#fff6df', coin: '#ffc83d' };
 
@@ -170,8 +171,7 @@ export class Shop {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.border;
-    ctx.font = `900 50px ${FONT}`;
-    ctx.fillText(translate(this.getLabelKey(pad)), center, 78);
+    this.drawName(ctx, translate(this.getLabelKey(pad)));
     if (isMaxed) {
       ctx.font = `900 64px ${FONT}`;
       ctx.fillText(translate('max'), center, 160);
@@ -189,6 +189,18 @@ export class Shop {
     ctx.font = `800 36px ${FONT}`;
     ctx.fillText(translate('level', { level: pad.level }), center, 222);
     texture.needsUpdate = true;
+  }
+
+  /** Names that do not fit in one line take two smaller ones. */
+  drawName(ctx, name) {
+    const center = TEXTURE_SIZE / 2;
+    ctx.font = `900 50px ${FONT}`;
+    if (ctx.measureText(name).width <= MAX_NAME_WIDTH) {
+      ctx.fillText(name, center, 78);
+      return;
+    }
+    ctx.font = `900 46px ${FONT}`;
+    name.split(' ').forEach((word, index) => ctx.fillText(word, center, 54 + index * 41));
   }
 
   reset() {

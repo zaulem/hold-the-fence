@@ -209,6 +209,49 @@ html, body {
   .breaking .half { display: none; }
 }
 
+/* ---------- How to move, on the first run ---------- */
+#move-hint {
+  position: fixed;
+  top: 128px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 16px 22px;
+  border-radius: 14px;
+  background: #2b2233e6;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.2;
+}
+/* The wave banner would show behind the hint. */
+#messages:has(~ #move-hint:not([hidden])) #banner { visibility: hidden; }
+.move-keys { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+.move-keys kbd {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 5px 0 #c9b98d;
+  font: 900 21px/1 var(--font-body);
+}
+.move-keys kbd:first-child { grid-column: 2; }
+.move-keys kbd:nth-child(2) { grid-column: 1; }
+.move-swipe { position: relative; width: 150px; height: 58px; border: 4px solid #fff9; border-radius: 30px; }
+.move-swipe i { position: absolute; top: 3px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: var(--color-paper); box-shadow: 0 3px 0 #c9b98d; animation: swipe 1.8s ease-in-out infinite; }
+[data-control="touch"] .move-keys, [data-control="keyboard"] .move-swipe { display: none; }
+@keyframes swipe {
+  0%, 100% { transform: translateX(-44px); }
+  50% { transform: translateX(44px); }
+}
+@media (prefers-reduced-motion: reduce) { .move-swipe i { animation: none; } }
+
 /* ---------- Side panel (a pause dialog on small screens) ---------- */
 #panel { position: fixed; top: 98px; left: 12px; width: 240px; padding: 14px 16px; border-radius: 12px; background: #2b2233e0; }
 #panel h2 { margin: 0 0 8px; font: 800 24px/1 var(--font-title); }
@@ -223,7 +266,7 @@ html, body {
 @media (max-width: 899px) { body:not(.paused) #panel { display: none; } }
 
 .paused::after { content: ""; position: fixed; inset: 0; background: #2b2233a8; }
-.paused #panel { top: 50%; left: 50%; z-index: 1; width: min(86%, 340px); padding: 20px 22px; background: var(--color-ink); transform: translate(-50%, -50%); }
+.paused #panel { top: 50%; left: 50%; z-index: 1; width: min(86%, 340px); max-height: 96%; padding: 20px 22px; overflow-y: auto; background: var(--color-ink); transform: translate(-50%, -50%); }
 .paused #panel dl div, .paused #panel li { font-size: 17px; }
 /* The panel closes its lists while it asks, so the question is all there is to read. */
 .paused #panel:has(#restart-confirm:not([hidden])) > :not(#restart-confirm) { display: none; }
@@ -305,6 +348,66 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 }
 .language-switch button[aria-pressed="true"] { border-color: var(--color-gold); color: var(--color-gold); }
 
+/* ---------- Instructions and credits ---------- */
+.info-links { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
+#pause-actions .info-links { margin-top: 2px; }
+.info-links button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--color-paper);
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+#info-dialog {
+  width: min(94%, 560px);
+  height: min(90%, 720px);
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--color-track);
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+#info-dialog[open] { display: flex; flex-direction: column; }
+#info-dialog[data-view="credits"] { height: fit-content; max-height: 90%; }
+#info-dialog::backdrop { background: #2b2233b3; }
+#info-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 8px 20px; }
+#info-dialog h2 { margin: 0; outline: none; font: 800 36px/1 var(--font-title); }
+#info-close { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 10px; background: var(--color-track); }
+#info-close svg { width: 20px; fill: none; stroke: var(--color-paper); stroke-width: 3; stroke-linecap: round; }
+#info-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 2px solid var(--color-track); }
+#info-tabs:empty { display: none; }
+#info-tabs button {
+  flex: 1;
+  min-height: 46px;
+  margin-bottom: -2px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--color-paper);
+  font-size: 17px;
+  font-weight: 800;
+}
+#info-tabs [aria-selected="true"] { border-color: var(--color-gold); color: var(--color-gold); }
+#info-content { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+#info-content:focus-visible { outline: 3px solid var(--color-gold); outline-offset: -3px; }
+#info-content h3 { margin: 18px 0 2px; font: 800 28px/1 var(--font-title); }
+.info-row { display: grid; gap: 1px; padding: 11px 0; border-bottom: 1px solid var(--color-track); font-size: 16px; }
+.info-row:last-child { border: 0; }
+.info-row strong { color: var(--color-gold); font-size: 19px; font-weight: 900; }
+.info-row a { color: inherit; text-decoration-color: var(--color-gold); text-underline-offset: 4px; }
+.info-row.with-image { grid-template-columns: 84px 1fr; column-gap: 14px; align-content: center; }
+.info-row img { grid-row: 1 / 3; width: 84px; height: 84px; border-radius: 10px; background: #c4aa5f; }
+.info-row.with-image strong { align-self: end; }
+
 #perk-dialog { justify-content: center; background: #2b2233d9; }
 #perk-dialog h2 { margin: 0; font-size: 46px; outline: none; }
 #perk-dialog p { font-size: 19px; }
@@ -334,7 +437,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #messages { top: 112px; }
   #banner { font-size: 32px; }
   #panel { display: none; }
-  .paused #panel { display: block; max-height: 94%; overflow-y: auto; }
+  .paused #panel { display: block; }
+  #move-hint { top: 104px; grid-template-columns: auto auto; align-items: center; padding: 10px 18px; }
   .overlay h1 { font-size: 48px; }
   .overlay h2 { font-size: 32px; }
   .overlay p { max-width: 60ch; margin-bottom: 10px; }

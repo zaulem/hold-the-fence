@@ -15,10 +15,11 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 - Giant versions of the common enemies from wave 18
 - 3 lives and a health bar that refills after every wave
 - 2 buildable towers with no level cap and 2 specializations: heavy ballista or arcane tower, each with its own model
-- 4 more shop tiles: damage, speed, range and gate
+- 4 more shop tiles: damage, speed, tower range and gate
 - Pick 1 of 3 random perks every 5 waves
 - Best score saved on the device
 - English and Spanish
+- Instructions with every enemy and tower, from the menu or the pause
 - Keyboard and touch controls
 
 ## How to play
@@ -30,7 +31,7 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 | Buy | Stand on a tile (it pays faster the longer you stay) | Same |
 | Pause, restart or change language | P or Esc | Pause button |
 
-Coins left on the ground are collected when the wave ends. Being hit costs health; at zero you lose a life and come back after 3 seconds. The run ends when the gate falls or you lose your 3 lives.
+Coins left on the ground are collected when the wave ends. Being hit costs health; at zero you lose a life and come back after 2 seconds. The run ends when the gate falls or you lose your 3 lives.
 
 ## Project structure
 
@@ -59,6 +60,7 @@ Coins left on the ground are collected when the wave ends. Being hit costs healt
 | `js/audio.js` | Synthesized sounds |
 | `js/ui.js` | HUD, side panel, menus and dialogs |
 | `js/overlay.js` | Bars and damage numbers over the 3D scene |
+| `js/info-dialog.js` | Instructions and credits |
 | `js/guide.js` | First-run tips and new enemy notices |
 | `js/i18n.js` | English and Spanish texts |
 | `js/storage.js` | Safe access to localStorage |
@@ -83,5 +85,6 @@ This project was developed with AI assistance (Claude).
 
 ## Credits and license
 
+- Created by Samuel Sáenz ([Zaulem](https://github.com/zaulem))
 - Code: [MIT](LICENSE)
 - 3D models and animations: [KayKit](https://www.kaylousberg.com) by Kay Lousberg, [CC0](assets/LICENSE-KAYKIT.txt)

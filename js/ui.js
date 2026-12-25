@@ -4,6 +4,7 @@ import { getLanguage, onLanguageChange, setLanguage, translate } from './i18n.js
 const GAME_TITLE = 'Hold the Fence';
 const BANNER_MILLISECONDS = 1800;
 const DAMAGE_FLASH_MILLISECONDS = 450;
+const TOUCH_SCREEN = window.matchMedia('(hover: none) and (pointer: coarse)');
 const getElement = (id) => document.getElementById(id);
 
 function createElement(tag, className, text) {
@@ -35,6 +36,7 @@ export class UserInterface {
     this.playButton = getElement('play-button');
     this.banner = getElement('banner');
     this.notice = getElement('notice');
+    this.moveHint = getElement('move-hint');
     this.perkDialog = getElement('perk-dialog');
     this.panel = getElement('panel');
     this.pauseButton = getElement('pause-button');
@@ -92,6 +94,8 @@ export class UserInterface {
     this.pauseButton.addEventListener('click', handler);
     getElement('resume-button').addEventListener('click', handler);
     window.addEventListener('keydown', (event) => {
+      // An open window uses Escape to close itself.
+      if (document.querySelector('dialog[open]')) return;
       if (event.code === 'Escape' || event.code === 'KeyP') handler();
     });
   }
@@ -285,7 +289,17 @@ export class UserInterface {
     this.bannerTimer = setTimeout(() => this.banner.classList.remove('visible'), BANNER_MILLISECONDS);
   }
 
+  /** First-run hint in the middle of the screen, with the controls of this device. */
+  showMoveHint() {
+    const control = TOUCH_SCREEN.matches ? 'touch' : 'keyboard';
+    this.notice.hidden = true;
+    this.moveHint.dataset.control = control;
+    getElement('move-hint-text').textContent = translate(`tutorial.move.${control}`);
+    this.moveHint.hidden = false;
+  }
+
   showNotice(title, text) {
+    this.moveHint.hidden = true;
     getElement('notice-title').textContent = title;
     getElement('notice-text').textContent = text;
     this.notice.hidden = false;
@@ -293,6 +307,7 @@ export class UserInterface {
 
   hideNotice() {
     this.notice.hidden = true;
+    this.moveHint.hidden = true;
   }
 
   flashDamage() {

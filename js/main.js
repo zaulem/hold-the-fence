@@ -6,6 +6,7 @@ import { EnemyManager } from './enemies.js';
 import { Guide } from './guide.js';
 import { Hero } from './hero.js';
 import { onLanguageChange, translate } from './i18n.js';
+import { InfoDialog } from './info-dialog.js';
 import { InputController } from './input.js';
 import { loadModels } from './models.js';
 import { WorldOverlay } from './overlay.js';
@@ -328,6 +329,7 @@ function startLoop(game) {
 
 async function main() {
   const ui = new UserInterface();
+  new InfoDialog().connectButtons();
   ui.showLoading(0);
   try {
     const stage = new Stage(document.getElementById('game-canvas'));

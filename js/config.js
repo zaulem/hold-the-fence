@@ -40,7 +40,7 @@ export const HERO = Object.freeze({
   MAX_HEALTH: 100,
   /** Lives never come back during a run; health does, after each wave. */
   LIVES: 3,
-  RESPAWN_SECONDS: 3,
+  RESPAWN_SECONDS: 2,
   RESPAWN_PROTECTION: 2,
   /** Pause between the last fall and the game over screen. */
   FINAL_FALL_SECONDS: 1.4,

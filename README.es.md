@@ -15,10 +15,11 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 - Versiones gigantes de los enemigos comunes desde la oleada 18
 - 3 vidas y una barra de salud que se llena al terminar cada oleada
 - 2 torres sin límite de nivel y con 2 especialidades: ballesta pesada o torre arcana, cada una con su propio modelo
-- 4 casillas más en la tienda: daño, rapidez, alcance y puerta
+- 4 casillas más en la tienda: daño, rapidez, alcance de las torres y puerta
 - Eliges 1 de 3 mejoras al azar cada 5 oleadas
 - Récord guardado en el dispositivo
 - Inglés y español
+- Instrucciones con todos los enemigos y torres, desde el menú o la pausa
 - Controles de teclado y táctiles
 
 ## Cómo jugar
@@ -30,7 +31,7 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 | Comprar | Pararse en una casilla (paga más rápido mientras más tiempo te quedes) | Igual |
 | Pausar, reiniciar o cambiar idioma | P o Esc | Botón de pausa |
 
-Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpean, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 3 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
+Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpean, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 2 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
 
 ## Estructura del proyecto
 
@@ -59,6 +60,7 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpe
 | `js/audio.js` | Sonidos sintetizados |
 | `js/ui.js` | HUD, panel lateral, menús y diálogos |
 | `js/overlay.js` | Barras y números de daño sobre la escena 3D |
+| `js/info-dialog.js` | Instrucciones y créditos |
 | `js/guide.js` | Pistas de la primera partida y avisos de enemigos nuevos |
 | `js/i18n.js` | Textos en inglés y español |
 | `js/storage.js` | Acceso seguro a localStorage |
@@ -83,5 +85,6 @@ Este proyecto se desarrolló con asistencia de IA (Claude).
 
 ## Créditos y licencia
 
+- Creado por Samuel Sáenz ([Zaulem](https://github.com/zaulem))
 - Código: [MIT](LICENSE)
 - Modelos y animaciones 3D: [KayKit](https://www.kaylousberg.com) de Kay Lousberg, [CC0](assets/LICENSE-KAYKIT.txt)

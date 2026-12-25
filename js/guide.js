@@ -81,6 +81,8 @@ export class Guide {
       const { type } = this.intro;
       const label = translate(ENEMY_TYPES[type]?.isBoss ? 'newBoss' : 'newEnemy');
       this.ui.showNotice(`${label}: ${translate(`enemies.${type}.name`)}`, translate(`enemies.${type}.rule`));
+    } else if (this.currentStep === 'move') {
+      this.ui.showMoveHint();
     } else if (this.currentStep) {
       this.ui.showNotice('', translate(`tutorial.${this.currentStep}`));
     } else {
