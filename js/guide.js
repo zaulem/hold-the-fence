@@ -6,7 +6,7 @@ const TUTORIAL_STEPS = ['move', 'coins', 'shop'];
 const MOVE_SECONDS_TO_LEARN = 0.8;
 /** Waits for the wave banner to leave before explaining a new enemy. */
 const INTRO_DELAY = 1.8;
-const INTRO_SECONDS = 5.5;
+const INTRO_SECONDS = 3;
 const TYPES_WITHOUT_INTRO = new Set(['minion']);
 
 /** Explains the game while it is being played: first-run tips and new enemies. */

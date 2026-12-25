@@ -1,3 +1,4 @@
+import { isSoundEnabled, playSound, setSoundEnabled } from './audio.js';
 import { HERO, WAVE } from './config.js';
 import { getLanguage, onLanguageChange, setLanguage, translate } from './i18n.js';
 
@@ -50,6 +51,7 @@ export class UserInterface {
     this.tileCardKey = '';
     this.pauseActions = getElement('pause-actions');
     this.restartConfirm = getElement('restart-confirm');
+    this.soundButton = getElement('sound-button');
     this.wavePips = Array.from({ length: WAVE.PERK_EVERY }, () => document.createElement('i'));
     getElement('perk-pips').replaceChildren(...this.wavePips);
     this.bossBars = new Map();
@@ -63,6 +65,7 @@ export class UserInterface {
     for (const button of this.languageButtons) {
       button.addEventListener('click', () => setLanguage(button.dataset.language));
     }
+    this.soundButton.addEventListener('click', () => this.toggleSound());
     onLanguageChange(() => this.refreshLanguage());
     this.refreshLanguage();
   }
@@ -77,6 +80,7 @@ export class UserInterface {
     getElement('panel-perk-title').textContent = translate('perkPanel');
     getElement('resume-button').textContent = translate('resume');
     getElement('restart-button').textContent = translate('restart');
+    this.refreshSoundButton();
     getElement('confirm-restart-button').textContent = translate('confirmRestart');
     getElement('cancel-restart-button').textContent = translate('cancel');
     this.pauseButton.setAttribute('aria-label', translate('pauseLabel'));
@@ -84,6 +88,17 @@ export class UserInterface {
     if (this.lastStatus) this.updateHud(this.lastStatus);
     if (this.lastBuild) this.updatePanel(this.lastBuild);
     for (const [boss, bar] of this.bossBars) bar.name.textContent = translate(`enemies.${boss.type}.name`);
+  }
+
+  refreshSoundButton() {
+    this.soundButton.textContent = translate(isSoundEnabled() ? 'soundOn' : 'soundOff');
+  }
+
+  toggleSound() {
+    setSoundEnabled(!isSoundEnabled());
+    this.refreshSoundButton();
+    // Only heard when it was just turned on.
+    playSound('upgrade');
   }
 
   onPlay(handler) {

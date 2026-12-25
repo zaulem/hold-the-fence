@@ -29,7 +29,7 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 | Moverse | WASD o flechas | Arrastrar en cualquier parte |
 | Disparar | Automático | Automático |
 | Comprar | Pararse en una casilla (paga más rápido mientras más tiempo te quedes) | Igual |
-| Pausar, reiniciar o cambiar idioma | P o Esc | Botón de pausa |
+| Pausar, reiniciar, sonido o idioma | P o Esc | Botón de pausa |
 
 Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpean, pierdes salud; al llegar a cero pierdes una vida y vuelves a los 2 segundos. La partida termina cuando cae la puerta o pierdes las 3 vidas.
 

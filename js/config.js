@@ -222,5 +222,6 @@ export const COIN = Object.freeze({
 export const STORAGE_KEYS = Object.freeze({
   BEST_SCORE: 'holdTheFence.bestScore',
   LANGUAGE: 'holdTheFence.language',
+  SOUND: 'holdTheFence.sound',
   TUTORIAL_DONE: 'holdTheFence.tutorialDone',
 });

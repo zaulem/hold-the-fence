@@ -29,7 +29,7 @@ A small 3D medieval survival game that runs in the browser. Defend the gate from
 | Move | WASD or arrow keys | Drag anywhere |
 | Shoot | Automatic | Automatic |
 | Buy | Stand on a tile (it pays faster the longer you stay) | Same |
-| Pause, restart or change language | P or Esc | Pause button |
+| Pause, restart, sound or language | P or Esc | Pause button |
 
 Coins left on the ground are collected when the wave ends. Being hit costs health; at zero you lose a life and come back after 2 seconds. The run ends when the gate falls or you lose your 3 lives.
 
