@@ -1,4 +1,4 @@
-import { WAVE } from './config.js';
+import { HERO, WAVE } from './config.js';
 import { getLanguage, onLanguageChange, setLanguage, translate } from './i18n.js';
 
 const GAME_TITLE = 'Hold the Fence';
@@ -11,6 +11,19 @@ function createElement(tag, className, text) {
   element.className = className;
   element.textContent = text;
   return element;
+}
+
+const HEART_ICON = '<svg><use href="#heart-shape"/></svg>';
+
+/** A big heart made of an empty outline and two halves that can split apart. */
+function createBigHeart() {
+  const heart = createElement('span', 'big-heart', '');
+  heart.innerHTML = HEART_ICON.repeat(3);
+  const [outline, leftHalf, rightHalf] = heart.children;
+  outline.classList.add('outline');
+  leftHalf.classList.add('half', 'left');
+  rightHalf.classList.add('half', 'right');
+  return heart;
 }
 
 /** Fixed HTML interface: HUD, side panel, notices, menus and dialogs. */
@@ -27,6 +40,11 @@ export class UserInterface {
     this.pauseButton = getElement('pause-button');
     this.bossList = getElement('boss-list');
     this.hearts = [...document.querySelectorAll('#hearts svg')];
+    this.lifeLost = getElement('life-lost');
+    this.bigHearts = Array.from({ length: HERO.LIVES }, createBigHeart);
+    getElement('life-lost-hearts').replaceChildren(...this.bigHearts);
+    this.pauseActions = getElement('pause-actions');
+    this.restartConfirm = getElement('restart-confirm');
     this.wavePips = Array.from({ length: WAVE.PERK_EVERY }, () => document.createElement('i'));
     getElement('perk-pips').replaceChildren(...this.wavePips);
     this.bossBars = new Map();
@@ -52,10 +70,14 @@ export class UserInterface {
     getElement('panel-hero-title').textContent = translate('heroPanel');
     getElement('panel-perk-title').textContent = translate('perkPanel');
     getElement('resume-button').textContent = translate('resume');
+    getElement('restart-button').textContent = translate('restart');
+    getElement('confirm-restart-button').textContent = translate('confirmRestart');
+    getElement('cancel-restart-button').textContent = translate('cancel');
     this.pauseButton.setAttribute('aria-label', translate('pauseLabel'));
     this.renderMenu();
     if (this.lastStatus) this.updateHud(this.lastStatus);
     if (this.lastBuild) this.updatePanel(this.lastBuild);
+    for (const [boss, bar] of this.bossBars) bar.name.textContent = translate(`enemies.${boss.type}.name`);
   }
 
   onPlay(handler) {
@@ -68,6 +90,19 @@ export class UserInterface {
     window.addEventListener('keydown', (event) => {
       if (event.code === 'Escape' || event.code === 'KeyP') handler();
     });
+  }
+
+  /** Restarting throws the run away, so it always asks first. */
+  onRestart(handler) {
+    getElement('restart-button').addEventListener('click', () => this.setRestartConfirm(true));
+    getElement('cancel-restart-button').addEventListener('click', () => this.setRestartConfirm(false));
+    getElement('confirm-restart-button').addEventListener('click', handler);
+  }
+
+  setRestartConfirm(isOpen) {
+    this.restartConfirm.hidden = !isOpen;
+    this.pauseActions.hidden = isOpen;
+    getElement(isOpen ? 'cancel-restart-button' : 'resume-button').focus({ preventScroll: true });
   }
 
   /* ---------- Menus ---------- */
@@ -130,8 +165,8 @@ export class UserInterface {
   setPaused(isPaused) {
     this.body.classList.toggle('paused', isPaused);
     this.pauseButton.setAttribute('aria-expanded', String(isPaused));
-    if (isPaused) getElement('resume-button').focus({ preventScroll: true });
-    else document.activeElement.blur();
+    this.setRestartConfirm(false);
+    if (!isPaused) document.activeElement.blur();
   }
 
   /* ---------- HUD ---------- */
@@ -142,7 +177,7 @@ export class UserInterface {
 
   updateHud(status) {
     this.lastStatus = status;
-    const { coins, lives, respawnSeconds, wave, nextPerkWave, clearedCount, score } = status;
+    const { coins, lives, wave, nextPerkWave, clearedCount, score } = status;
     getElement('hud-coins').textContent = coins;
     getElement('hud-wave').textContent = translate('waveShort', { wave: Math.max(1, wave) });
     getElement('hud-score').textContent = this.formatNumber(score);
@@ -150,8 +185,29 @@ export class UserInterface {
     getElement('hearts').setAttribute('aria-label', translate('livesLabel', { lives }));
     this.hearts.forEach((heart, index) => heart.classList.toggle('lost', index >= lives));
     this.wavePips.forEach((pip, index) => pip.classList.toggle('done', index < clearedCount % WAVE.PERK_EVERY));
-    getElement('respawn').textContent = respawnSeconds > 0
-      ? translate('respawn', { seconds: Math.ceil(respawnSeconds) }) : '';
+    getElement('restart-question').textContent = translate('restartQuestion', { wave: Math.max(1, wave) });
+    this.updateLifeLost(status);
+  }
+
+  /** Big hearts in the middle of the screen while the hero is down. */
+  updateLifeLost({ lives, downSeconds }) {
+    const isDown = downSeconds > 0;
+    if (isDown && this.lifeLost.hidden) this.startLifeLost(lives);
+    this.lifeLost.hidden = !isDown;
+    this.body.classList.toggle('hero-down', isDown);
+    if (!isDown) return;
+    let text = '';
+    if (lives > 0) text = lives === 1 ? translate('lastLife') : translate('livesLeft', { lives });
+    getElement('life-lost-text').textContent = text;
+    getElement('respawn').textContent = lives > 0 ? translate('respawn', { seconds: Math.ceil(downSeconds) }) : '';
+  }
+
+  startLifeLost(lives) {
+    this.lifeLost.classList.toggle('last-life', lives === 1);
+    this.bigHearts.forEach((heart, index) => {
+      heart.classList.toggle('breaking', index === lives);
+      heart.classList.toggle('lost', index > lives);
+    });
   }
 
   updateBosses(bosses) {
@@ -173,9 +229,10 @@ export class UserInterface {
     const track = createElement('i', '', '');
     const fill = createElement('b', '', '');
     track.append(fill);
-    root.append(createElement('span', '', translate(`enemies.${boss.type}.name`)), track);
+    const name = createElement('span', '', translate(`enemies.${boss.type}.name`));
+    root.append(name, track);
     this.bossList.append(root);
-    return { root, fill };
+    return { root, name, fill };
   }
 
   updatePanel(build) {

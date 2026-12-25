@@ -19,6 +19,7 @@
   </script>
 </head>
 <body>
+  <svg hidden><symbol id="heart-shape" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></symbol></svg>
   <canvas id="game-canvas"></canvas>
 
   <div id="world-overlay" hidden>
@@ -34,9 +35,9 @@
   <header id="hud" hidden>
     <div class="hud-left">
       <div id="hearts" role="img">
-        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>
+        <svg><use href="#heart-shape"/></svg>
+        <svg><use href="#heart-shape"/></svg>
+        <svg><use href="#heart-shape"/></svg>
       </div>
       <div class="hud-chip"><i class="coin-icon"></i><span id="hud-coins">0</span></div>
     </div>
@@ -56,7 +57,11 @@
     <div id="notice" role="status" hidden><strong id="notice-title"></strong><span id="notice-text"></span></div>
     <div id="banner" role="status"></div>
   </div>
-  <div id="respawn" role="status"></div>
+  <section id="life-lost" role="status" hidden>
+    <div id="life-lost-hearts" aria-hidden="true"></div>
+    <strong id="life-lost-text"></strong>
+    <span id="respawn"></span>
+  </section>
   <div id="joystick" hidden><span id="joystick-knob"></span></div>
 
   <aside id="panel" hidden>
@@ -64,7 +69,19 @@
     <dl id="panel-stats"></dl>
     <h2 id="panel-perk-title"></h2>
     <ul id="panel-perks"></ul>
-    <button id="resume-button" class="primary" type="button"></button>
+    <div id="pause-actions">
+      <button id="resume-button" class="primary" type="button"></button>
+      <button id="restart-button" class="secondary" type="button"></button>
+      <div class="language-switch" role="group" aria-label="Language / Idioma">
+        <button type="button" data-language="en" lang="en">English</button>
+        <button type="button" data-language="es" lang="es">Español</button>
+      </div>
+    </div>
+    <div id="restart-confirm" hidden>
+      <p id="restart-question"></p>
+      <button id="cancel-restart-button" class="primary" type="button"></button>
+      <button id="confirm-restart-button" class="secondary danger" type="button"></button>
+    </div>
   </aside>
 
   <section id="menu" class="overlay">

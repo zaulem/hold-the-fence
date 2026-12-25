@@ -45,6 +45,7 @@ class Game {
     );
     ui.onPlay(() => this.start());
     ui.onTogglePause(() => this.togglePause());
+    ui.onRestart(() => this.restart());
     onLanguageChange(() => { if (this.state !== 'menu') this.guide.refresh(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.togglePause();
@@ -88,6 +89,14 @@ class Game {
     this.ui.setPaused(isPaused);
   }
 
+  /** Leaves the current run from the pause menu. A best score is still saved. */
+  restart() {
+    if (this.state !== 'paused') return;
+    this.score.finishRun();
+    this.ui.setPaused(false);
+    this.start();
+  }
+
   refreshPanel() {
     const { damage, shotsPerSecond, arrowsPerShot } = this.hero;
     this.ui.updatePanel({ damage, shotsPerSecond, arrowsPerShot, perkLevels: this.perks.levels });
@@ -113,10 +122,11 @@ class Game {
   }
 
   updateHud() {
+    const isPlaying = this.state !== 'menu';
     this.ui.updateHud({
       coins: this.hero.coins,
       lives: this.hero.lives,
-      respawnSeconds: this.hero.lives > 0 ? this.hero.downTime : 0,
+      downSeconds: isPlaying ? this.hero.downTime : 0,
       wave: this.waves.number,
       nextPerkWave: this.waves.nextPerkWave,
       clearedCount: this.waves.clearedCount,

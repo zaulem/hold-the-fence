@@ -144,7 +144,57 @@ html, body {
 #banner { opacity: 0; transition: opacity .25s; text-align: center; font: 800 44px/1 var(--font-title); text-shadow: 0 3px 0 var(--color-ink); }
 #banner.visible { opacity: 1; }
 
-#respawn { position: fixed; inset: 46% 0 auto; pointer-events: none; text-align: center; font: 800 46px/1 var(--font-title); text-shadow: 0 3px 0 var(--color-ink); }
+/* ---------- Losing a life ---------- */
+#life-lost {
+  position: fixed;
+  inset: 26% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 3px 0 var(--color-ink);
+}
+/* Other messages wait, so they do not cover the hearts. */
+.hero-down #notice, .hero-down #banner { visibility: hidden; }
+#life-lost-hearts { display: flex; gap: 10px; margin-bottom: 6px; }
+#life-lost-text { font: 800 44px/1 var(--font-title); }
+#respawn { font-size: 22px; font-weight: 900; }
+.last-life #life-lost-text { color: #ff7a6e; }
+
+.big-heart { position: relative; width: 74px; height: 74px; }
+.big-heart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: #e8413c; stroke: var(--color-ink); stroke-width: 2; }
+.big-heart .outline { fill: #2b2233b3; }
+/* Both halves share the same zigzag edge, so together they look like a whole heart. */
+.big-heart .left { clip-path: polygon(-10% -10%, 50% -10%, 42% 30%, 56% 48%, 44% 66%, 50% 110%, -10% 110%); }
+.big-heart .right { clip-path: polygon(110% -10%, 50% -10%, 42% 30%, 56% 48%, 44% 66%, 50% 110%, 110% 110%); }
+.big-heart.lost .half { display: none; }
+.breaking { animation: heart-shake .3s; }
+.breaking .left { animation: heart-fall-left .8s .3s ease-in both; }
+.breaking .right { animation: heart-fall-right .8s .3s ease-in both; }
+.last-life .big-heart:first-child { animation: heart-beat .6s .9s infinite; }
+
+@keyframes heart-shake {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-6px) scale(1.12); }
+  75% { transform: translateX(6px) scale(1.12); }
+}
+@keyframes heart-fall-left {
+  30% { opacity: 1; transform: translate(-9px, -4px) rotate(-10deg); }
+  100% { opacity: 0; transform: translate(-26px, 90px) rotate(-55deg); }
+}
+@keyframes heart-fall-right {
+  30% { opacity: 1; transform: translate(9px, -4px) rotate(10deg); }
+  100% { opacity: 0; transform: translate(26px, 90px) rotate(55deg); }
+}
+@keyframes heart-beat {
+  0%, 100% { transform: none; }
+  30% { transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breaking, .last-life .big-heart:first-child { animation: none; }
+  .breaking .half { display: none; }
+}
 
 /* ---------- Side panel (a pause dialog on small screens) ---------- */
 #panel { position: fixed; top: 98px; left: 12px; width: 240px; padding: 14px 16px; border-radius: 12px; background: #2b2233e0; }
@@ -154,14 +204,20 @@ html, body {
 #panel dl div, #panel li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 15px; }
 #panel dd { margin: 0; }
 #panel dd, #panel li b { color: var(--color-gold); font-weight: 900; white-space: nowrap; }
-#panel .primary { display: none; width: 100%; margin-top: 18px; }
+#pause-actions, #restart-confirm { display: none; }
 
 @media (max-width: 899px) { body:not(.paused) #panel { display: none; } }
 
 .paused::after { content: ""; position: fixed; inset: 0; background: #2b2233a8; }
 .paused #panel { top: 50%; left: 50%; z-index: 1; width: min(86%, 340px); padding: 20px 22px; background: var(--color-ink); transform: translate(-50%, -50%); }
 .paused #panel dl div, .paused #panel li { font-size: 17px; }
-.paused #panel .primary { display: block; }
+/* The panel closes its lists while it asks, so the question is all there is to read. */
+.paused #panel:has(#restart-confirm:not([hidden])) > :not(#restart-confirm) { display: none; }
+.paused #pause-actions, .paused #restart-confirm { display: grid; gap: 10px; margin-top: 18px; }
+.paused #restart-confirm { margin-top: 0; }
+#restart-question { margin: 0 0 8px; text-align: center; font-size: 21px; }
+#pause-actions .primary, #restart-confirm .primary { margin-bottom: 6px; }
+#pause-actions .language-switch { justify-content: center; margin-top: 4px; }
 
 #joystick {
   position: fixed;
@@ -210,6 +266,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--color-gold-dark); }
 .primary:disabled { opacity: .7; cursor: progress; }
 
+.secondary {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid #7a6a86;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-paper);
+  font-size: 18px;
+  font-weight: 800;
+}
+.secondary.danger { border-color: #e0453c; color: #ff8d83; }
+
 .language-switch { display: flex; gap: 6px; margin-top: 22px; }
 .language-switch button {
   min-height: 44px;
@@ -257,5 +325,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .overlay h2 { font-size: 32px; }
   .overlay p { max-width: 60ch; margin-bottom: 10px; }
   .perk-card { padding: 8px 14px; }
+  #life-lost { top: 16%; }
+  .big-heart { width: 52px; height: 52px; }
+  #life-lost-text { font-size: 32px; }
   .language-switch { margin-top: 12px; }
 }

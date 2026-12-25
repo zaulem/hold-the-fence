@@ -33,7 +33,7 @@ An internet connection is needed: Three.js and the fonts load from a CDN. There 
 | Move | WASD or arrow keys | Drag anywhere |
 | Shoot | Automatic | Automatic |
 | Buy | Stand on a tile (it pays faster the longer you stay) | Same |
-| Pause | P or Esc | Pause button |
+| Pause, restart or change language | P or Esc | Pause button |
 
 Coins left on the ground are collected when the wave ends. Touching a skeleton costs health; at zero you lose a life and come back after 3 seconds. The run ends when the gate falls or you lose your 3 lives.
 
