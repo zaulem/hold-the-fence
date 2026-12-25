@@ -15,6 +15,7 @@ import { ProjectileManager } from './projectiles.js';
 import { RangeIndicator } from './range-indicator.js';
 import { Stage } from './scene.js';
 import { ScoreBoard } from './score.js';
+import { ShockwaveManager } from './shockwaves.js';
 import { Shop } from './shop.js';
 import { TowerManager } from './towers.js';
 import { UserInterface } from './ui.js';
@@ -33,6 +34,7 @@ class Game {
     this.overlay = new WorldOverlay(this);
     this.perks = new PerkCollection();
     this.particles = new ParticleSystem(stage.scene);
+    this.shockwaves = new ShockwaveManager(stage.scene);
     this.waves = new WaveManager(this);
     this.enemies = new EnemyManager(this);
     this.enemyArrows = new EnemyArrowManager(this);
@@ -65,6 +67,7 @@ class Game {
     this.enemyArrows.clear();
     this.coins.clear();
     this.particles.clear();
+    this.shockwaves.clear();
     this.overlay.clear();
     this.score.reset();
     this.perks.reset();
@@ -125,6 +128,7 @@ class Game {
     this.coins.update(deltaSeconds);
     this.shop.update(deltaSeconds);
     this.particles.update(deltaSeconds);
+    this.shockwaves.update(deltaSeconds);
     this.overlay.update(deltaSeconds);
     this.guide.update(deltaSeconds, Math.hypot(this.input.direction.x, this.input.direction.z) > 0);
     this.rangeIndicator.update();
@@ -143,6 +147,8 @@ class Game {
       wave: this.waves.number,
       nextPerkWave: this.waves.nextPerkWave,
       clearedCount: this.waves.clearedCount,
+      // Counts down once the reward was seen and the upgrade chosen.
+      nextWaveSeconds: isPlaying && this.perkDelay <= 0 ? this.waves.bossBreakSeconds : 0,
       score: this.score.current,
     });
     this.ui.updateBosses(this.enemies.bosses);

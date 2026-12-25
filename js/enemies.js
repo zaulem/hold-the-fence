@@ -26,9 +26,9 @@ const CURSED_CLIPS = { spawn: 'Spawn_Ground', walk: 'Walking_A', death: 'Death_A
 const getClips = ({ stats }) => (stats.isCursed ? CURSED_CLIPS : SKELETON_CLIPS);
 
 function getHealthMultiplier(wave) {
-  const lateWaves = Math.max(0, wave - ENEMY.LATE_WAVE);
-  const earlyWaves = wave - 1 - lateWaves;
-  return ENEMY.HEALTH_GROWTH ** earlyWaves * ENEMY.LATE_HEALTH_GROWTH ** lateWaves;
+  const steepWaves = Math.max(0, Math.min(wave, ENEMY.STEEP_TO_WAVE) - ENEMY.STEEP_FROM_WAVE);
+  const normalWaves = wave - 1 - steepWaves;
+  return ENEMY.HEALTH_GROWTH ** normalWaves * ENEMY.STEEP_HEALTH_GROWTH ** steepWaves;
 }
 
 function getStats(type, isGiant) {

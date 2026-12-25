@@ -79,7 +79,7 @@ export const ENEMY_TYPES = Object.freeze({
   mage:       { health: 7,   speed: 1.2,  damage: 2, heroDamage: 15, coins: 6,  score: 40,  armor: 0,   scale: 0.9,  radius: 0.5 },
   swarm:      { health: 1,   speed: 2.5,  damage: 1, heroDamage: 10, coins: 1,  score: 5,   armor: 0,   scale: 0.5,  radius: 0.3, groupSize: 5 },
   barbarian:  { health: 7,   speed: 1.3,  damage: 2, heroDamage: 30, coins: 6,  score: 40,  armor: 0,   scale: 0.92, radius: 0.55, isCursed: true },
-  ranger:     { health: 5,   speed: 1.3,  damage: 1, heroDamage: 15, coins: 6,  score: 45,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
+  ranger:     { health: 5,   speed: 1.3,  damage: 3, heroDamage: 15, coins: 6,  score: 45,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
   cursedMage: { health: 7,   speed: 1.1,  damage: 2, heroDamage: 15, coins: 6,  score: 50,  armor: 0,   scale: 0.86, radius: 0.5, isCursed: true },
   clone:      { health: 9,   speed: 3.2,  damage: 2, heroDamage: 25, coins: 8,  score: 60,  armor: 0,   scale: 0.86, radius: 0.45, isCursed: true },
   boneKing:   { health: 60,  speed: 0.75, damage: 8, heroDamage: 50, score: 250, armor: 0.8, scale: 1.75, radius: 1.05, isBoss: true },
@@ -101,6 +101,8 @@ export const ABILITIES = Object.freeze({
   RAGE_HEALTH_SHARE: 0.5,
   RAGE_SPEED: 1.8,
   BOW_RANGE: 8,
+  /** Distance to the gate at which rangers stop. Inside the reach of the towers, but not of a hero behind the fence. */
+  BOW_GATE_RANGE: 7.5,
   BOW_COOLDOWN: 2.6,
   BOW_SECONDS: 1,
   HEAL_RADIUS: 3.5,
@@ -113,10 +115,11 @@ export const ENEMY_ARROW = Object.freeze({ SPEED: 9, HIT_RADIUS: 0.55, LIFETIME:
 
 export const ENEMY = Object.freeze({
   MAX_ON_SCREEN: 25,
-  /** Health multiplier per wave, and the stronger one used after LATE_WAVE. */
+  /** Health multiplier per wave, and the stronger one used between the two STEEP waves. */
   HEALTH_GROWTH: 1.13,
-  LATE_HEALTH_GROWTH: 1.17,
-  LATE_WAVE: 12,
+  STEEP_HEALTH_GROWTH: 1.17,
+  STEEP_FROM_WAVE: 10,
+  STEEP_TO_WAVE: 20,
   ARMOR_GROWTH: 0.12,
   /** Armor never blocks more than this share of a hit, so no build is useless. */
   MAX_ARMOR_SHARE: 0.7,
@@ -148,14 +151,14 @@ export const SPAWN_PLAN = Object.freeze({
 /** Bosses of waves 10, 20 and 30. Later boss waves repeat the last group. */
 export const BOSS_PLAN = Object.freeze([['boneKing'], ['knight'], ['boneKing', 'knight']]);
 /** Coins for the whole boss group of waves 10, 20 and 30, and the raise for each later one. */
-export const BOSS_REWARDS = Object.freeze([250, 400, 600]);
+export const BOSS_REWARDS = Object.freeze([150, 300, 500]);
 export const BOSS_REWARD_STEP = 200;
 
 export const WAVE = Object.freeze({
   FIRST_DELAY: 2,
   PAUSE: 4,
   /** Extra time to spend the reward. */
-  PAUSE_AFTER_BOSS: 10,
+  PAUSE_AFTER_BOSS: 8,
   SCORE_BONUS: 50,
   PERK_EVERY: 5,
   /** Time to read "wave cleared" before the upgrade dialog opens. */
@@ -186,7 +189,7 @@ export const SHOP = Object.freeze({
   PAY_ACCELERATION: 60,
   DAMAGE_PER_LEVEL: 0.5,
   FIRE_RATE_PER_LEVEL: 0.28,
-  /** Added to the range of the hero and of both towers. */
+  /** Added to the range of both towers. The hero always reaches the same. */
   RANGE_PER_LEVEL: 1,
 });
 

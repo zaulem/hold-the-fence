@@ -2,6 +2,7 @@ import { ABILITIES, ENEMY_PATH, WORLD } from './config.js';
 
 const LAST_WAYPOINT = ENEMY_PATH.length - 1;
 const BOW_HEIGHT = 0.95;
+const GATE_POSITION = Object.freeze({ x: 0, z: 0 });
 /** Share of the animation after which the arrow leaves the bow or the heal lands. */
 const ACTION_RELEASE_SHARE = 0.45;
 
@@ -37,25 +38,32 @@ function runBarbarian(enemy, { enemies, particles }) {
   return false;
 }
 
-/** Shoots the hero from afar. It never reaches the gate: it stops one waypoint before and shoots it. */
+const isHeroOutside = ({ hero }) => !hero.isDown && hero.z < -WORLD.FENCE_THICKNESS;
+
+/** The hero while outside the fence and within reach; otherwise the gate. */
+function getRangerTarget(enemy, game) {
+  const { hero } = game;
+  const isInReach = Math.hypot(hero.x - enemy.x, hero.z - enemy.z) < ABILITIES.BOW_RANGE;
+  return isHeroOutside(game) && isInReach ? hero : GATE_POSITION;
+}
+
+/** Stops on the path as soon as the gate is within reach, and shoots it unless the hero goes out. */
 function runRanger(enemy, game, deltaSeconds) {
   const { enemies, enemyArrows, hero } = game;
-  const canSeeHero = !hero.isDown && Math.hypot(hero.x - enemy.x, hero.z - enemy.z) < ABILITIES.BOW_RANGE;
-  const isInPosition = enemy.waypoint === LAST_WAYPOINT;
-  const target = canSeeHero ? hero : { x: 0, z: 0 };
+  const target = getRangerTarget(enemy, game);
+  const isInPosition = Math.hypot(enemy.x, enemy.z) < ABILITIES.BOW_GATE_RANGE;
   if (enemy.action || isInPosition) {
     enemies.turnTo(enemy, Math.atan2(target.x - enemy.x, target.z - enemy.z), deltaSeconds);
   }
   if (continueAction(enemy, game, deltaSeconds)) return true;
 
   enemy.abilityCooldown -= deltaSeconds;
-  if (enemy.abilityCooldown <= 0 && (canSeeHero || isInPosition)) {
+  if (enemy.abilityCooldown <= 0 && (target === hero || isInPosition)) {
     enemy.abilityCooldown = ABILITIES.BOW_COOLDOWN;
     startAction(enemy, 'Ranged_Bow_Release', ABILITIES.BOW_SECONDS, () => {
-      // Aims where the hero is now and does not follow, so moving avoids the arrow.
-      enemyArrows.fire({
-        x: enemy.x, y: BOW_HEIGHT, z: enemy.z, targetX: target.x, targetZ: target.z, stats: enemy.stats,
-      });
+      // The hero may have crossed the gate meanwhile. The arrow does not follow, so moving avoids it.
+      const { x: targetX, z: targetZ } = getRangerTarget(enemy, game);
+      enemyArrows.fire({ x: enemy.x, y: BOW_HEIGHT, z: enemy.z, targetX, targetZ, stats: enemy.stats });
     });
     return true;
   }
@@ -85,9 +93,9 @@ function runCursedMage(enemy, game, deltaSeconds) {
 }
 
 /** Hunts the hero outside the fence; otherwise it goes for the gate. */
-function runClone(enemy, { enemies, hero }, deltaSeconds) {
-  const isHeroOutside = !hero.isDown && hero.z < -WORLD.FENCE_THICKNESS;
-  if (!isHeroOutside) return false;
+function runClone(enemy, game, deltaSeconds) {
+  const { enemies, hero } = game;
+  if (!isHeroOutside(game)) return false;
   if (enemy.state === 'attacking') enemies.startWalking(enemy);
   // After the hunt it walks straight to the gate instead of returning to the path.
   enemy.waypoint = LAST_WAYPOINT;

@@ -97,6 +97,7 @@ export class ProjectileManager {
 
   explode({ splashRadius, damage, isFromTower }, target) {
     this.game.particles.burst(target.x, 0.8, target.z, 'heal', 10);
+    this.game.shockwaves.start(target.x, target.z, splashRadius);
     this.game.enemies.splash(target, splashRadius, damage * SPLASH_SHARE, { isFromTower });
   }
 

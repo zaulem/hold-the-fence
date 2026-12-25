@@ -44,6 +44,7 @@ export class UserInterface {
     this.bigHearts = Array.from({ length: HERO.LIVES }, createBigHeart);
     getElement('life-lost-hearts').replaceChildren(...this.bigHearts);
     this.tileCard = getElement('tile-card');
+    this.nextEvent = getElement('next-event');
     this.tileCardKey = '';
     this.pauseActions = getElement('pause-actions');
     this.restartConfirm = getElement('restart-confirm');
@@ -180,11 +181,15 @@ export class UserInterface {
 
   updateHud(status) {
     this.lastStatus = status;
-    const { coins, lives, wave, nextPerkWave, clearedCount, score } = status;
+    const { coins, lives, wave, nextPerkWave, nextWaveSeconds, clearedCount, score } = status;
     getElement('hud-coins').textContent = coins;
     getElement('hud-wave').textContent = translate('waveShort', { wave: Math.max(1, wave) });
     getElement('hud-score').textContent = this.formatNumber(score);
-    getElement('next-perk').textContent = translate('nextPerk', { wave: nextPerkWave });
+    const isCountingDown = nextWaveSeconds > 0;
+    this.nextEvent.classList.toggle('countdown', isCountingDown);
+    this.nextEvent.textContent = isCountingDown
+      ? translate('nextWave', { seconds: Math.ceil(nextWaveSeconds) })
+      : translate('nextPerk', { wave: nextPerkWave });
     getElement('hearts').setAttribute('aria-label', translate('livesLabel', { lives }));
     this.hearts.forEach((heart, index) => heart.classList.toggle('lost', index >= lives));
     this.wavePips.forEach((pip, index) => pip.classList.toggle('done', index < clearedCount % WAVE.PERK_EVERY));

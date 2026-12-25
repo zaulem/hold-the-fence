@@ -59,10 +59,7 @@ export class Shop {
       case 'fireRate':
         return [compare('fireRate', hero.getShotsPerSecond(level), hero.getShotsPerSecond(next))];
       case 'range':
-        return [
-          compare('heroRange', hero.getRange(level), hero.getRange(next)),
-          compare('towerRange', towers.getRange(level), towers.getRange(next)),
-        ];
+        return [compare('towerRange', towers.getRange(level), towers.getRange(next))];
       case 'gate':
         return [compare('gateHealth', gate.maxHealth, gate.maxHealth + GATE.HEALTH_PER_LEVEL, 0)];
       default: {

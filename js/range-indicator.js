@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 
-const NEAR_TOWER_DISTANCE = 3;
 const GROUND_HEIGHT = 0.12;
 const RING_WIDTH = 0.16;
+const RING_COLOR = '#8fd0ff';
 
-/** Circles on the ground that show how far the hero and the towers reach. */
+/** Circles on the ground that show how far the towers reach, while the hero stands on a related tile. */
 export class RangeIndicator {
   constructor(game) {
     this.game = game;
-    this.heroRing = this.createRing('#8fe36b');
-    this.towerRings = new Map(game.towers.towers.map((tower) => [tower, this.createRing('#8fd0ff')]));
+    this.towerRings = new Map(game.towers.towers.map((tower) => [tower, this.createRing()]));
   }
 
-  createRing(color) {
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false });
+  createRing() {
+    const material = new THREE.MeshBasicMaterial({ color: RING_COLOR, transparent: true, opacity: 0.75, depthWrite: false });
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.rotation.x = -Math.PI / 2;
     mesh.visible = false;
@@ -22,12 +21,10 @@ export class RangeIndicator {
   }
 
   update() {
-    const { hero, shop, towers } = this.game;
-    const isOnRangePad = shop.activePad?.id === 'range';
-    this.draw(this.heroRing, hero, hero.range, isOnRangePad);
+    const { shop, towers } = this.game;
+    const activeId = shop.activePad?.id;
     for (const [tower, ring] of this.towerRings) {
-      const isNear = Math.hypot(hero.x - tower.x, hero.z - tower.z) < NEAR_TOWER_DISTANCE;
-      const isRelevant = isOnRangePad || (hero.z > 0 && isNear);
+      const isRelevant = activeId === 'range' || activeId === tower.id;
       this.draw(ring, tower, towers.range, tower.level > 0 && isRelevant);
     }
   }
@@ -43,7 +40,6 @@ export class RangeIndicator {
   }
 
   hide() {
-    this.heroRing.mesh.visible = false;
     this.towerRings.forEach(({ mesh }) => { mesh.visible = false; });
   }
 }

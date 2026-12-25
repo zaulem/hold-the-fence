@@ -77,10 +77,6 @@ export class Hero {
     return this.getDamage(this.game.shop.getLevel('damage'));
   }
 
-  get range() {
-    return this.getRange(this.game.shop.getLevel('range'));
-  }
-
   // The shop also calls these with the next level, to show what changes.
   getShotsPerSecond(level) {
     return HERO.SHOTS_PER_SECOND * (1 + SHOP.FIRE_RATE_PER_LEVEL * level);
@@ -88,10 +84,6 @@ export class Hero {
 
   getDamage(level) {
     return HERO.DAMAGE * (1 + SHOP.DAMAGE_PER_LEVEL * level);
-  }
-
-  getRange(level) {
-    return HERO.RANGE + SHOP.RANGE_PER_LEVEL * level;
   }
 
   get speed() {
@@ -110,7 +102,7 @@ export class Hero {
     const isMoving = !isStunned && Math.hypot(direction.x, direction.z) > MOVE_THRESHOLD;
     if (isMoving) this.move(direction, deltaSeconds);
 
-    const target = this.game.enemies.findNearest(this.x, this.z, this.range);
+    const target = this.game.enemies.findNearest(this.x, this.z, HERO.RANGE);
     if (target) this.heading = Math.atan2(target.x - this.x, target.z - this.z);
     if (target && this.shotCooldown <= 0) this.shoot(target);
 
@@ -148,7 +140,7 @@ export class Hero {
     this.shotCooldown = interval;
     for (let i = 0; i < arrowCount; i += 1) {
       // Extra arrows prefer enemies that are not already going to die.
-      const arrowTarget = i === 0 ? target : enemies.findNearest(this.x, this.z, this.range) ?? target;
+      const arrowTarget = i === 0 ? target : enemies.findNearest(this.x, this.z, HERO.RANGE) ?? target;
       const isCritical = Math.random() < PERKS.critical.chance * perks.getLevel('critical');
       projectiles.fire({
         x: this.x + (i - (arrowCount - 1) / 2) * 0.3,

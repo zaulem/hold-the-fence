@@ -72,8 +72,9 @@ html, body {
 #perk-pips { display: flex; justify-content: center; gap: 4px; margin: 5px 0 2px; }
 #perk-pips i { width: 18px; height: 7px; border-radius: 3px; background: #2b2233b0; }
 #perk-pips .done { background: var(--color-gold); }
-#next-perk { font-size: 14px; font-weight: 800; }
-.has-boss #perk-pips, .has-boss #next-perk { display: none; }
+#next-event { font-size: 14px; font-weight: 800; }
+#next-event.countdown { font-size: 20px; line-height: 1.2; font-weight: 900; color: var(--color-gold); font-variant-numeric: tabular-nums; }
+.has-boss #perk-pips, .has-boss #next-event { display: none; }
 
 #pause-button {
   display: grid;

@@ -64,6 +64,11 @@ export class WaveManager {
     return getBosses(this.number);
   }
 
+  /** Seconds left of the longer pause that follows a boss, or 0. */
+  get bossBreakSeconds() {
+    return !this.isRunning && this.bosses.length > 0 ? Math.max(0, this.pauseTime) : 0;
+  }
+
   start() {
     this.number += 1;
     this.isRunning = true;

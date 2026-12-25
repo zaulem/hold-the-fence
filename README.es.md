@@ -11,10 +11,10 @@ Un juego 3D medieval de supervivencia que corre en el navegador. Defiende la pue
 ## Características
 
 - Oleadas infinitas con un jefe cada 10, 2 jefes en total
-- 9 tipos de enemigos con reglas propias: arqueros que disparan sobre la cerca, magos que curan, un clon que te persigue y más
+- 9 tipos de enemigos con reglas propias: arqueros que disparan a la puerta desde lejos, magos que curan, un clon que te persigue y más
 - Versiones gigantes de los enemigos comunes desde la oleada 18
 - 3 vidas y una barra de salud que se llena al terminar cada oleada
-- 2 torres sin límite de nivel y con 2 especialidades: ballesta pesada o torre arcana
+- 2 torres sin límite de nivel y con 2 especialidades: ballesta pesada o torre arcana, cada una con su propio modelo
 - 4 casillas más en la tienda: daño, rapidez, alcance y puerta
 - Eliges 1 de 3 mejoras al azar cada 5 oleadas
 - Récord guardado en el dispositivo
@@ -46,13 +46,15 @@ Las monedas que queden en el suelo se recogen al terminar la oleada. Si te golpe
 | `js/enemy-arrows.js` | Flechas de los enemigos |
 | `js/waves.js` | Qué aparece y cuándo |
 | `js/towers.js` | Niveles, especialidades y puntería de las torres |
-| `js/range-indicator.js` | Círculos que muestran el alcance en el suelo |
+| `js/tower-models.js` | Aspecto y animación de cada tipo de torre |
+| `js/range-indicator.js` | Círculos que muestran el alcance de las torres |
 | `js/projectiles.js` | Proyectiles teledirigidos del héroe y las torres |
 | `js/coins.js` | Monedas: caída, recolección y pagos |
 | `js/shop.js` | Casillas que venden mejoras |
 | `js/perks.js` | Mejoras que se eligen cada 5 oleadas |
 | `js/score.js` | Puntos y récord |
 | `js/particles.js` | Efectos de partículas |
+| `js/shockwaves.js` | Ondas que muestran el área de una explosión |
 | `js/input.js` | Teclado y joystick táctil |
 | `js/audio.js` | Sonidos sintetizados |
 | `js/ui.js` | HUD, panel lateral, menús y diálogos |

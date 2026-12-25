@@ -8,6 +8,15 @@ const COLORS = {
 };
 const CAMERA_FOV = 40;
 const CAMERA_FOCUS_Z = -3.2;
+const CAMERA_FOLLOW_SHARE = 0.3;
+const MIN_CAMERA_DISTANCE = 31;
+const MAX_CAMERA_DISTANCE = 48;
+/** The camera sits this high and this far back, as shares of its distance. */
+const CAMERA_HEIGHT = 0.8;
+const CAMERA_BACK = 0.6;
+/** With the hero just outside the gate, the ground must be visible down to here: the end of the shop tiles. */
+const SHOP_BOTTOM_Z = 8.1;
+const GATE_VIEW_HERO_Z = -1.5;
 const VISIBLE_HALF_WIDTH = 5.7;
 const BASE_WIDTH = 10.4;
 const BASE_DEPTH = 9.2;
@@ -36,7 +45,8 @@ export class Stage {
     this.scene.background = new THREE.Color(COLORS.background);
     this.scene.fog = new THREE.Fog(COLORS.background, 42, 80);
     this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 1, 150);
-    this.cameraDistance = 30;
+    this.cameraDistance = MIN_CAMERA_DISTANCE;
+    this.cameraFocusZ = CAMERA_FOCUS_Z;
     this.cameraZ = CAMERA_FOCUS_Z;
     this.materials = Object.fromEntries(Object.entries(COLORS).map(([name, color]) => [name, lambert(color)]));
 
@@ -197,14 +207,25 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     // Narrow phones need more distance so the full base width stays visible.
     const halfWidthPerUnit = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2)) * this.camera.aspect;
-    this.cameraDistance = THREE.MathUtils.clamp(VISIBLE_HALF_WIDTH / halfWidthPerUnit, 29, 48);
+    this.cameraDistance = THREE.MathUtils.clamp(
+      VISIBLE_HALF_WIDTH / halfWidthPerUnit, MIN_CAMERA_DISTANCE, MAX_CAMERA_DISTANCE,
+    );
+    this.cameraFocusZ = CAMERA_FOCUS_Z + this.getShopShift();
     this.refreshShadows();
   }
 
+  /** How far the view must move down so short screens do not cut the prices of the tiles. */
+  getShopShift() {
+    const lowestRay = Math.atan2(CAMERA_HEIGHT, CAMERA_BACK) + THREE.MathUtils.degToRad(CAMERA_FOV / 2);
+    const visibleDepth = this.cameraDistance * (CAMERA_BACK - CAMERA_HEIGHT / Math.tan(lowestRay));
+    const focusAtGate = CAMERA_FOCUS_Z + (GATE_VIEW_HERO_Z - 1) * CAMERA_FOLLOW_SHARE;
+    return Math.max(0, SHOP_BOTTOM_Z - (focusAtGate + visibleDepth));
+  }
+
   render(deltaSeconds, focusZ) {
-    const targetZ = CAMERA_FOCUS_Z + (focusZ - 1) * 0.3;
+    const targetZ = this.cameraFocusZ + (focusZ - 1) * CAMERA_FOLLOW_SHARE;
     this.cameraZ += (targetZ - this.cameraZ) * Math.min(1, deltaSeconds * 4);
-    this.camera.position.set(0, this.cameraDistance * 0.8, this.cameraZ + this.cameraDistance * 0.6);
+    this.camera.position.set(0, this.cameraDistance * CAMERA_HEIGHT, this.cameraZ + this.cameraDistance * CAMERA_BACK);
     this.camera.lookAt(0, 0, this.cameraZ);
     this.renderer.render(this.scene, this.camera);
   }
